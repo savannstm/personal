@@ -178,6 +178,17 @@ jobs:
               shell: pwsh
               run: node dev/build-libs/index.ts --repos C:/repos --pgo libs --pgo-train --magick-variants q16hdri
 
+            - name: Upload FFmpeg config.log
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: ffmpeg-config-log-pgo-${{ github.run_number }}
+                  path: |
+                      C:/repos/ffmpeg/ffbuild/config.log
+                      C:/repos/ffmpeg/config.log
+                  if-no-files-found: ignore
+                  retention-days: 7
+
             - name: Save the library profile
               if: always() && steps.libs.outputs.cache-hit != 'true' && hashFiles(format('dev/build-libs/pgo/profiles/{0}', needs.pgo-keys.outputs.libs)) != ''
               uses: actions/cache/save@v6
@@ -469,6 +480,17 @@ jobs:
                   $buildArgs = @('--repos', 'C:/repos', '--pgo', 'libs', '--exclude', 'llvm-project,llvm-runtimes,gmp,libyaml,libffi,openssl,ruby-1.8.1,ruby-1.8.7,ruby-1.9.2,ruby-1.9.3,ruby-2.7.8,ruby-3.3.14,ruby-3.4.13,ruby-4.0.10')
                   if ($env:INPUT_ONLY) { $buildArgs += @('--only', $env:INPUT_ONLY) }
                   node dev/build-libs/index.ts @buildArgs
+
+            - name: Upload FFmpeg config.log
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: ffmpeg-config-log-libs-${{ github.run_number }}
+                  path: |
+                      C:/repos/ffmpeg/ffbuild/config.log
+                      C:/repos/ffmpeg/config.log
+                  if-no-files-found: ignore
+                  retention-days: 7
 
             - uses: actions/cache/save@v6
               if: always()
