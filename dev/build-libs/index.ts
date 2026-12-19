@@ -62,7 +62,9 @@ function parseCliArgs() {
         .option("--only <names>", "Only build these libraries (comma-separated)")
         .option("--exclude, --skip <names>", "Exclude these libraries (comma-separated)")
         .option("--force", "Rebuild even if the repository is already built at the pinned tag", false)
-        .addOption(new Option("--toolchain <toolchain>", "Select toolchain for building").choices(TOOLCHAINS).default("clang"))
+        .addOption(
+            new Option("--toolchain <toolchain>", "Select toolchain for building").choices(TOOLCHAINS).default("clang"),
+        )
         .option("--prefix <path>", "Install prefix for builds (overrides the default)")
         .option(
             "--repos <path>",
@@ -70,36 +72,16 @@ function parseCliArgs() {
         )
         .option("--only-debug", "Only build the debug (shared) variant of each library")
         .option("--only-release", "Only build the release (static) variant of each library")
-        .option(
-            "--magick-variants <variants>",
-            "ImageMagick variants (q8, q16, q32; optional hdri)",
-            "q8,q16hdri",
-        )
+        .option("--magick-variants <variants>", "ImageMagick variants (q8, q16, q32; optional hdri)", "q8,q16hdri")
         .option(
             "--ffmpeg-variants <variants>",
             `FFmpeg variants: ${Object.keys(FFMPEG_VARIANTS).join(", ")}`,
             Object.keys(FFMPEG_VARIANTS).join(","),
         )
-        .option(
-            "--pgo <targets>",
-            "PGO targets: clang, lld, libs, or off",
-            "clang,lld,libs",
-        )
-        .option(
-            "--pgo-train",
-            "Train missing --pgo profiles into pgo/profiles",
-            false,
-        )
-        .option(
-            "--pgo-ir-only",
-            "With --pgo-train: train only the IR profiles",
-            false,
-        )
-        .option(
-            "--print-pgo-keys",
-            "Print the PGO profile file names and exit",
-            false,
-        )
+        .option("--pgo <targets>", "PGO targets: clang, lld, libs, or off", "clang,lld,libs")
+        .option("--pgo-train", "Train missing --pgo profiles into pgo/profiles", false)
+        .option("--pgo-ir-only", "With --pgo-train: train only the IR profiles", false)
+        .option("--print-pgo-keys", "Print the PGO profile file names and exit", false)
         .option("--gen-toolchains", "Generate toolchain files in ./toolchains with default settings and exit")
         .option("--check-library-updates", "Compare pinned versions against Arch Linux packages and exit", false);
 

@@ -80,11 +80,8 @@ interface CppTool {
 export const CPP_TOOLS = {
     cmake: { clang64: true },
     meson: { bin: (root) => findDir(root, "meson.exe"), clang64: true },
-    glslang: { clang64: true },
     ninja: { bin: ".", clang64: true },
     nasm: { bin: ".", clang64: true },
-    pkgconf: { bin: (root) => findDir(root, "pkgconf.exe"), clang64: true },
-    upx: { bin: ".", clang64: true },
     winflexbison: { bin: ".", clang64: true },
     zig: { bin: ".", clang64: false },
 } as const satisfies Record<string, CppTool>;

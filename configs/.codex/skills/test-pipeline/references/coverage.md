@@ -14,7 +14,7 @@ Find out what is wired in: test framework, test directories, how tests run (buil
 
 If an earlier ledger exists (see "Ledger" below), read it first and continue from its "Next" list instead of re-deriving the plan.
 
-Run the suite once, following the run protocol (`~/.claude/skills/test-pipeline/SKILL.md`), including its offscreen-display rule (window-drawing tests run under `xvfb-run -a` with `WAYLAND_DISPLAY` unset, never on the user's desktop), with **line, branch and function coverage** using the toolchain's native tool (llvm-cov for C and C++, coverage.py/pytest-cov, c8/istanbul, go test -cover, ...; Rust always `cargo llvm-cov`, and never GCC/gcov, per the run protocol). Branch coverage matters because a line can be hit while its error path never runs. Sort by where the uncovered code sits and how much of it there is, not by the headline percentage.
+Run the suite once, following the run protocol in the `test-pipeline` skill, including its offscreen-display rule (window-drawing tests run under `xvfb-run -a` with `WAYLAND_DISPLAY` unset, never on the user's desktop), with **line, branch and function coverage** using the toolchain's native tool (llvm-cov for C and C++, coverage.py/pytest-cov, c8/istanbul, go test -cover, ...; Rust always `cargo llvm-cov`, and never GCC/gcov, per the run protocol). Branch coverage matters because a line can be hit while its error path never runs. Sort by where the uncovered code sits and how much of it there is, not by the headline percentage.
 
 - If the suite already covers everything that matters, say so and stop. Do not pad coverage to hit a number.
 - If the suite fails before coverage can be measured, report that rather than fixing unrelated failures.
@@ -86,7 +86,7 @@ Record the tool to use (the project's mocking tool, a hand-written fake, or "non
 
 ## 5. Write the ledger
 
-The ledger is the handoff to the write-tests step, so make it complete enough that a fresh session can implement it without redoing the analysis. Write it to `<repo>/.claude/test-coverage-ledger.md` unless the user names another place (create the directory; it stays untracked, do not commit it). One row per site or group:
+The ledger is the handoff to the write-tests step, so make it complete enough that a fresh session can implement it without redoing the analysis. Write it to `$HOME/test-pipeline-ledgers/<repo>/test-coverage-ledger.md` unless the user names another place (create the directory). One row per site or group:
 
 ```
 | Site (file:lines / function) | Why uncovered | Risk | Verdict | Plan: what the test asserts, which seam or mock/fake |

@@ -65,7 +65,7 @@ function getRegistryValue(key: string, name: string): string | undefined {
 
 // Single quotes: PowerShell expands `$` and backticks inside double quotes.
 const quote = (v: string) => `'${v.replaceAll("'", "''")}'`,
-    setVar = (name: string, value: string) => `$env:${name}=${quote(value)};`,
+    setVar = (name: string, value: string) => `${name}=${quote(value)}`,
     cmakeVars = () => Object.entries(CMAKE_ENV).map(([name, value]) => setVar(name, value));
 
 function buildMsvcCommand(): string {

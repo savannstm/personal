@@ -99,7 +99,7 @@ export const LIBRARIES: Library[] = [
 
     {
         name: "mimalloc",
-        source: { git: "https://github.com/microsoft/mimalloc", tag: "v3.7.1" },
+        source: { git: "https://github.com/microsoft/mimalloc", tag: "v3.7.2" },
         releaseOnly: true,
         msys2: "mimalloc",
         args: ({ isDebug }) =>
@@ -258,7 +258,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "xz",
-        source: { git: "https://github.com/tukaani-project/xz", tag: "v5.8.4" },
+        source: { git: "https://github.com/tukaani-project/xz", tag: "v5.8.5" },
         msys2: "xz",
         args: () =>
             `-DXZ_NLS=OFF -DXZ_SMALL=OFF -DXZ_TOOL_XZDEC=OFF -DXZ_TOOL_LZMADEC=OFF -DXZ_TOOL_LZMAINFO=OFF -DXZ_TOOL_XZ=OFF -DXZ_DOC=OFF`,
@@ -308,8 +308,8 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "pcre2",
-        source: { git: "https://github.com/PCRE2Project/pcre2", tag: "pcre2-10.49" },
-        version: "10.49",
+        source: { git: "https://github.com/PCRE2Project/pcre2", tag: "pcre2-10.50" },
+        version: "10.50",
         msys2: "pcre2",
         args: ({ isDebug }) =>
             `-DPCRE2_BUILD_PCRE2_8=ON -DPCRE2_BUILD_PCRE2_16=ON -DPCRE2_BUILD_PCRE2_32=OFF -DPCRE2_STATIC_PIC=OFF -DPCRE2_DEBUG=OFF -DPCRE2_DISABLE_PERCENT_ZT=ON -DPCRE2_EBCDIC=OFF -DPCRE2_EBCDIC_NL25=OFF -DPCRE2_EBCDIC_IGNORING_COMPILER=OFF -DPCRE2_REBUILD_CHARTABLES=OFF -DPCRE2_NEWLINE=LF -DPCRE2_SUPPORT_JIT=ON -DPCRE2_BUILD_PCRE2GREP=OFF -DPCRE2_BUILD_TESTS=OFF -DPCRE2_SUPPORT_BSR_ANYCRLF=ON -DPCRE2_SUPPORT_UNICODE=ON -DPCRE2GREP_SUPPORT_JIT=OFF -DPCRE2GREP_SUPPORT_CALLOUT=OFF -DPCRE2GREP_SUPPORT_CALLOUT_FORK=OFF -DBUILD_STATIC_LIBS=${cmakeVal(!isDebug)} -DLIB_POSTFIX=""`,
@@ -415,6 +415,58 @@ export const LIBRARIES: Library[] = [
         finish: async ({ isDebug, msvc, root }) => {
             if (!isDebug && msvc) {
                 await copyLib(root, "libdav1d.a", "dav1d.lib");
+            }
+        },
+    },
+    {
+        name: "ogg",
+        source: { git: "https://github.com/xiph/ogg", tag: "v1.3.6" },
+        archPkg: "libogg",
+        msys2: "libogg",
+        args: () => "-DINSTALL_DOCS=OFF -DBUILD_TESTING=OFF",
+    },
+    {
+        name: "vorbis",
+        source: { git: "https://github.com/xiph/vorbis", tag: "v1.3.7" },
+        archPkg: "libvorbis",
+        msys2: "libvorbis",
+        // Its minimum CMake version is older than CMake 4 accepts.
+        args: () => "-DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING=OFF",
+    },
+    {
+        name: "opus",
+        source: { git: "https://github.com/xiph/opus", tag: "v1.6.1" },
+        msys2: "opus",
+        args: () => "-DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF",
+    },
+    {
+        name: "lame", // LGPL
+        source: {
+            archive: "https://downloads.sourceforge.net/project/lame/lame/4.1/lame-4.1.tar.gz",
+            subdir: "lame-4.1",
+            version: "4.1",
+        },
+        msys2: "lame",
+        build: async ({ isDebug, path, root }) => {
+            await buildAutoconf(path, isDebug, root, { args: "--disable-frontend --disable-decoder" });
+        },
+    },
+    {
+        name: "libvpx",
+        source: { git: "https://github.com/webmproject/libvpx", tag: "v1.17.0" },
+        msys2: "libvpx",
+        // Its own configure script, not autoconf's. It builds no DLLs for Windows, so the debug build is static too.
+        build: async ({ isDebug, msvc, path, root }) => {
+            const { AR, CC, CFLAGS, CXX, CXXFLAGS, LDFLAGS, NM, STRIP } = process.env,
+                dir = toMsysPath(path),
+                debug = isDebug ? "--enable-debug" : "";
+
+            await bash`cd ${dir} && make distclean`.noThrow();
+            await bash`cd ${dir} && CC="${CC}" CXX="${CXX}" LD="${CXX}" AR="${AR}" NM="${NM ?? "llvm-nm"}" STRIP="${STRIP}" CFLAGS="${CFLAGS}" CXXFLAGS="${CXXFLAGS}" LDFLAGS="${LDFLAGS}" ./configure --target=x86_64-win64-gcc --prefix=${toMsysPath(root)} --as=nasm --enable-static --disable-shared --disable-examples --disable-tools --disable-docs --disable-unit-tests ${debug}`;
+            await bash`cd ${dir} && make -j8 && make install`;
+
+            if (!isDebug && msvc) {
+                await copyLib(root, "libvpx.a", "vpx.lib");
             }
         },
     },
@@ -780,7 +832,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "libgit2",
-        source: { git: "https://github.com/libgit2/libgit2", tag: "v1.9.7" },
+        source: { git: "https://github.com/libgit2/libgit2", tag: "v1.9.8" },
         msys2: "libgit2",
         args: () =>
             `-DBUILD_CLI=OFF -DBUILD_FUZZERS=OFF -DUSE_THREADS=ON -DUSE_NSEC=ON -DUSE_SSH=OFF -DUSE_HTTPS=ON -DREGEX_BACKEND=pcre2 -DDEPRECATE_HARD=ON`,
@@ -985,7 +1037,7 @@ export const LIBRARIES: Library[] = [
                     : "--enable-optimizations --disable-debug --enable-stripping";
 
             for (const [variant, config] of Object.entries(FFMPEG_VARIANTS)) {
-                if (!settings.ffmpegVariants.includes(variant)) {
+                if (!settings.ffmpegVariants.includes(variant) || (settings.pgoTraining && config.training === false)) {
                     continue;
                 }
                 await step(`ffmpeg-${variant}`, async () => {
@@ -1001,7 +1053,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "imagemagick",
-        source: { git: "https://github.com/imagemagick/imagemagick", tag: "7.1.2-36" },
+        source: { git: "https://github.com/imagemagick/imagemagick", tag: "7.1.2-38" },
         profile: { asan: true, debugOpt: false },
         variants: () => settings.magickVariants.map(magickSuffix).sort().join(","),
         prepare: async ({ msvc, path }) => {

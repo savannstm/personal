@@ -190,7 +190,8 @@ endif()`,
 function genToolchains(profile: ToolchainProfile): Conf {
     const { toolchain } = settings,
         // The PGO library chain always uses CLANG64's clang: the profile is trained with it.
-        ownClang = profile.ownClang !== false && settings.libsPgo === null && existsSync(`${buildRoot(false)}/bin/clang.exe`),
+        ownClang =
+            profile.ownClang !== false && settings.libsPgo === null && existsSync(`${buildRoot(false)}/bin/clang.exe`),
         // Every build uses the llvm-runtimes install once it is in the prefix (CI downloads it first), not CLANG64's runtimes.
         ownRuntimes =
             toolchain !== "msvc" && profile.ownRuntimes !== false && installedRuntimes(buildRoot(false)) !== null,
@@ -221,7 +222,9 @@ function genToolchains(profile: ToolchainProfile): Conf {
     // CMake and Meson give C++ the C flags, whose resource-dir headers (buildShared) would be searched before libc++'s wrappers.
     const cxxLead =
         ownRuntimes && !ownClang
-            ? `-nostdinc++ ${installedRuntimes(buildRoot(false))!.cxxIncludes.map((dir) => `-isystem ${dir}`).join(" ")}`
+            ? `-nostdinc++ ${installedRuntimes(buildRoot(false))!
+                  .cxxIncludes.map((dir) => `-isystem ${dir}`)
+                  .join(" ")}`
             : "";
 
     for (const isDebug of [true, false] as const) {
@@ -230,6 +233,13 @@ function genToolchains(profile: ToolchainProfile): Conf {
         writeFileSync(`${TOOLCHAINS_DIR}/native-${name}.ini`, toIni(isDebug, config, fileTools, cxxLead));
         writeFileSync(`${TOOLCHAINS_DIR}/${name}.cmake`, toCmakeToolchain(isDebug, config, fileTools, cxxLead));
         writeFileSync(`${TOOLCHAINS_DIR}/ffmpeg-root-${name}.cmake`, toFfmpegRoot(isDebug));
+    }
+
+    if (settings.genToolchains) {
+        // Same prefix and ffmpeg-root as release: only the optimization flags differ, so no ffmpeg-root file of its own.
+        const sizeRelease = buildRelease(shared, profile, true);
+        writeFileSync(`${TOOLCHAINS_DIR}/native-release-size.ini`, toIni(false, sizeRelease, fileTools, cxxLead));
+        writeFileSync(`${TOOLCHAINS_DIR}/release-size.cmake`, toCmakeToolchain(false, sizeRelease, fileTools, cxxLead));
     }
 
     return {
@@ -256,6 +266,8 @@ const RELEASE_NON_LTO_CFLAGS = [
     "-Qn",
     "-Brepro",
 ];
+// Size release: -Oz in place of -O3.
+const RELEASE_SIZE_CFLAGS = RELEASE_NON_LTO_CFLAGS.map((flag) => (flag === "-O3" ? "-Oz" : flag));
 // Raised -O3 budgets: inlining 250 -> 400, full unrolling 300 -> 450. An explicit inline threshold also lifts the one for
 // cold functions, so that stays at LLVM's 45.
 const LLVM_THRESHOLDS = ["-inline-threshold=400", "-inlinecold-threshold=45", "-unroll-threshold-aggressive=450"];
@@ -374,11 +386,12 @@ export function marchFlags(profile: ToolchainProfile): string[] {
     return [`-march=${profile.march ?? "x86-64-v3"}`, `-mtune=${profile.mtune ?? "generic"}`];
 }
 
-export function releaseOptFlags(lto: boolean, fatLto: boolean): string[] {
-    const flags = [...RELEASE_NON_LTO_CFLAGS, ...THRESHOLD_CFLAGS];
+export function releaseOptFlags(lto: boolean, fatLto: boolean, size = false): string[] {
+    const flags = size ? [...RELEASE_SIZE_CFLAGS] : [...RELEASE_NON_LTO_CFLAGS, ...THRESHOLD_CFLAGS];
     if (lto) {
         flags.push("-flto=full");
-        if (fatLto) {
+        // Fat objects add native code next to the bitcode, for links without LTO: the size variant's links always use LTO.
+        if (fatLto && !size) {
             flags.push("-ffat-lto-objects");
         }
     }
@@ -386,12 +399,12 @@ export function releaseOptFlags(lto: boolean, fatLto: boolean): string[] {
     return flags;
 }
 
-function buildRelease(shared: Shared, profile: ToolchainProfile): BuildConfig {
+function buildRelease(shared: Shared, profile: ToolchainProfile, size = false): BuildConfig {
     const lto = !settings.pgoTraining && profile.lto !== false,
         fatLto = profile.fatLto !== false,
         libsPgo = profile.pgo === false ? null : settings.libsPgo;
 
-    const commonOptFlags = releaseOptFlags(lto, fatLto);
+    const commonOptFlags = releaseOptFlags(lto, fatLto, size);
 
     const cflags = shared.cflags.map((flag) => (libsPgo === "use" && flag === "-w" ? "-Wno-everything" : flag));
     cflags.push(...commonOptFlags);
@@ -399,19 +412,21 @@ function buildRelease(shared: Shared, profile: ToolchainProfile): BuildConfig {
         cflags.push("-Wprofile-instr-out-of-date");
     }
 
-    const linkerFlags: string[] = [];
+    // LTO level 2 is lld's top size level (it takes 0-3); the default-budget builds keep 3.
+    const linkerFlags: string[] = [],
+        ltoLevel = size ? 2 : 3;
     if (settings.toolchain === "msvc") {
         linkerFlags.push(...RELEASE_NON_LTO_MSVC_LINKER_FLAGS);
         if (lto) {
-            linkerFlags.push("-Wl,-LTCG", "-Wl,-OPT:LLDLTO=3", ...THRESHOLD_MSVC_LTO_LDFLAGS);
-            if (fatLto) {
+            linkerFlags.push("-Wl,-LTCG", `-Wl,-OPT:LLDLTO=${ltoLevel}`, ...(size ? [] : THRESHOLD_MSVC_LTO_LDFLAGS));
+            if (fatLto && !size) {
                 linkerFlags.push("-Wl,-fat-lto-objects");
             }
         }
     } else {
         linkerFlags.push(...RELEASE_NON_LTO_LINKER_FLAGS);
         if (lto) {
-            linkerFlags.push("-Wl,--lto-O3", ...THRESHOLD_LTO_LDFLAGS);
+            linkerFlags.push(`-Wl,--lto-O${ltoLevel}`, ...(size ? [] : THRESHOLD_LTO_LDFLAGS));
         }
     }
 

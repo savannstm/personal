@@ -122,6 +122,8 @@ const PACKAGES: Record<Family, string[]> = {
         "libheif-dev",
         "libheif-examples",
         "libfltk1.4-dev",
+        "fluid",
+        "fltk-options",
         "libglfw3-dev",
         "libglaze-dev",
         "libgtest-dev",
@@ -229,7 +231,6 @@ const PERSONAL_PACKAGES: Record<Family, string[]> = {
         "krita",
         "qbittorrent",
         "smplayer",
-        "imhex",
         "code",
         "alacritty",
         "inkscape",
@@ -411,15 +412,6 @@ async function llvmAlternatives(): Promise<void> {
     await privileged("sh", ["-c", commands.join(" && ")]);
 }
 
-const NPM_PACKAGES = ["@caveman-ai/cli", "@colbymchenry/codegraph", "corepack"];
-
-/** pnpm through Corepack (installed by NPM_PACKAGES): `enable` writes the pnpm shim into LOCAL_BIN, `install -g` caches the latest pnpm as the default. */
-async function installPnpm(): Promise<void> {
-    mkdirSync(LOCAL_BIN, { recursive: true });
-    await run("corepack", ["enable", "--install-directory", LOCAL_BIN, "pnpm"]);
-    await run("corepack", ["install", "-g", "pnpm@latest"]);
-}
-
 /**
  * Node.js through fnm, so global npm installs stay user-owned. The install script puts fnm in LOCAL_BIN and skips the
  * shell rc edit (PATH comes from `linkNodeBin`, and fnm can't configure fish, the user's shell). `fnm default` points
@@ -443,16 +435,6 @@ async function linkNodeBin(): Promise<void> {
     for (const name of readdirSync(bin)) {
         rmSync(join(LOCAL_BIN, name), { force: true });
         symlinkSync(join(bin, name), join(LOCAL_BIN, name));
-    }
-}
-
-/** Global npm CLIs, pinned to `@latest` so reruns upgrade them. Arch's system npm has a root-owned prefix; Debian's fnm npm doesn't need root. */
-async function npmTools(report: Report, family: Family): Promise<void> {
-    const install = family === "debian" ? run : privileged;
-    for (const pkg of NPM_PACKAGES) {
-        await report.step(`npm:${pkg}`, async () => {
-            await install("npm", ["install", "-g", `${pkg}@latest`]);
-        });
     }
 }
 
@@ -511,6 +493,8 @@ export async function installLinux(report: Report) {
     await enableGh();
     if (family === "debian") {
         await report.step("llvm alternatives", llvmAlternatives);
+        // libfltk-dev ships fluid but not fluid-shared, which FLTK's CMake package config expects.
+        await report.step("fluid-shared", () => privileged("ln", ["-sf", "/usr/bin/fluid", "/usr/bin/fluid-shared"]));
     }
     await report.step("git config", () => configureGit("git"));
     if (personal) {
@@ -544,13 +528,6 @@ export async function installLinux(report: Report) {
             await linkNodeBin();
         });
     }
-    await npmTools(report, family);
-    if (family === "debian") {
-        // npm globals land in the fnm bin dir, so they need linking too.
-        await report.step("node bin", linkNodeBin);
-    }
-
-    await report.step("pnpm", installPnpm);
 
     await report.step("claude", async () => {
         if (!existsSync(join(LOCAL_BIN, "claude"))) {

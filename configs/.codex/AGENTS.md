@@ -22,7 +22,7 @@ Guidelines:
 - No random `ls`, `git status`, `git diff` and any other commands to check stuff that you don't need to check.
 - Prefer surgical searches with rg or fd.
 - No manually finding what you might need: no probing of `C:/Program Files`, `C:/Users` (Windows) or `/opt`, `/home` (Linux) - if something isn't on PATH, stop and report.
-- Tools missing from PATH: the model can and should search `C:/PATH`, `/usr/bin` for them before reporting them missing.
+- Tools missing from PATH: the model can and should search `C:/PATH`, `/usr/bin`, `/usr/local/bin` for them before reporting them missing.
 - Never read notes, docs or memory files from the working tree or git history to recover prior decisions. Deleted files (`D` in `git status`, even if uncommitted) were removed on purpose: do not read them, and do not treat them as current guidance. Work from the current code and the task at hand.
 
 # Surgical Changes
@@ -107,14 +107,16 @@ For complex C/C++ libraries (Qt, FLTK - especially FLTK), read the actual source
 
 # Build and Verification
 
-- Fully building the app is not allowed - configuring, running checks and tests are allowed.
+- Assess whether it worths fully building the app - if you just want to check trivial things like whether it builds/links at all, leave it to the user. Configuring, running checks and tests are generally allowed.
+- Path dependencies in Cargo.toml are temporary local work-in-progress and are never committed, unless those path dependencies are vendored in the development tree. Do not add checkouts of such temporary path dependencies to the CI, never ever.
 - Verify with `-fsyntax-only`: use build/compile_commands.json.
 - Update CHANGELOG.md, README.md and docs after finishing a part of the work, if the project has one. CHANGELOG contains user-facing changes that must be concise and clear. English docs only.
 
 # Environment
 
-- The build environment (PATH, INCLUDE/LIB, rustup toolchain, ...) is dynamic, not in the shell profile. On Windows, fetch it with `node F:/Repos/things/dev/set-env.ts --toolchain=<msvc|clang>`; it prints ready-to-paste commands that set the toolchain and variables for the session.
+- The build environment (PATH, INCLUDE/LIB, rustup toolchain, ...) is dynamic, not in the shell profile. Use scripts that modify the environment with the needed tools - `set-env.ps1`/`set-env.sh`.
     - On Windows, in a fresh shell, run it and apply its output before any LLVM/Clang tool or MSVC-toolchain C++ build.
     - Clang is always the GNU-style frontend (clang/clang++).
 - There are no self-built or cloned repos on Linux, so `Repos/msys64` and `set-env.ts` are irrelevant. Build and test with the system packages only.
 - rg instead of grep, sd instead of sed, fd instead of find. All are on PATH.
+- Never try to call plain Python because I always use uv. Everything about Python is installed and invoked through uv.

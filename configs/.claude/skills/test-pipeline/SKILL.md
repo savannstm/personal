@@ -31,9 +31,9 @@ Name every skipped step in the final summary.
 Use the Agent tool with a **fresh general-purpose agent, never `subagent_type: "fork"`**. A fork inherits this conversation and defeats the clean-session point.
 
 - **Host's model and effort.** Pass `model` equal to the model this session runs on, and `effort` equal to this session's current effort level when you know it. If you do not know the effort level, omit it rather than guess. Omitting `model` already inherits the host model.
-- **Pass the minimum.** The step file to follow (`~/.claude/skills/test-pipeline/references/<step>.md`), the repository path, and the step's input (below). For steps that build or run tests, also point at the run protocol in this file (`~/.claude/skills/test-pipeline/SKILL.md`). No chat history, no summaries of what earlier steps did or found, no opinions.
-- **Windows from Linux.** Only if the user says they want Windows tests built or run while on Linux (wine, cross-compile, MSYS2/CLANG64): tell every subagent that builds or runs tests (coverage, write-tests and fix-tests) to follow the `cross-compile-windows` skill (`~/.claude/skills/cross-compile-windows/SKILL.md`; source in `things/configs/.claude/skills/cross-compile-windows`) for the Windows side, covering both platforms in one pass. The blind review-tests step does not get it. Without that statement, do not pass it.
-- **Linux from Windows.** Only if the user says they want Linux tests built or run while on Windows (WSL): tell every subagent that builds or runs tests (coverage, write-tests and fix-tests) to follow the `cross-compile-linux` skill (`~/.claude/skills/cross-compile-linux/SKILL.md`; source in `things/configs/.claude/skills/cross-compile-linux`). The blind review-tests step does not get it. Without that statement, do not pass it.
+- **Pass the minimum.** The step file to follow (`references/<step>.md` in the `test-pipeline` skill), the repository path, and the step's input (below). For steps that build or run tests, also point at the run protocol in the `test-pipeline` skill. No chat history, no summaries of what earlier steps did or found, no opinions.
+- **Windows from Linux.** Only if the user says they want Windows tests built or run while on Linux (wine, cross-compile, MSYS2/CLANG64): tell every subagent that builds or runs tests (coverage, write-tests and fix-tests) to follow the `cross-compile-windows` skill for the Windows side, covering both platforms in one pass. The blind review-tests step does not get it. Without that statement, do not pass it.
+- **Linux from Windows.** Only if the user says they want Linux tests built or run while on Windows (WSL): tell every subagent that builds or runs tests (coverage, write-tests and fix-tests) to follow the `cross-compile-linux` skill. The blind review-tests step does not get it. Without that statement, do not pass it.
 - **Subagents cannot reach the user.** Their final message is the report; it is not shown to the user. Relay it yourself, faithfully and without softening, before asking for anything.
 - If a subagent hits a permission denial or cannot build or run tests, relay that to the user instead of working around it.
 
@@ -55,15 +55,15 @@ Applies to every step that builds or runs tests. The step files point here.
 
 ## Step 1: coverage
 
-Prompt: follow `~/.claude/skills/test-pipeline/references/coverage.md` on the repository at `<path>`; you are running as a subagent. Add the user's scope (a directory, a module) if they gave one.
+Prompt: follow `references/coverage.md` in the `test-pipeline` skill on the repository at `<path>`; you are running as a subagent. Add the user's scope (a directory, a module) if they gave one.
 
-It ends by returning the verdict table and the ledger path (default `<repo>/.claude/test-coverage-ledger.md`). Relay it and **ask the user for approval**: priorities, dropped items, and especially the production refactors. This is the pipeline's one planning gate. Record the user's edits in the ledger yourself if they are small (mark rows dropped, vetoed or reordered); for anything needing analysis, resume the step-1 agent with `SendMessage` and the edit request.
+It ends by returning the verdict table and the ledger path (default `$HOME/test-pipeline-ledgers/<repo>/test-coverage-ledger.md`). Relay it and **ask the user for approval**: priorities, dropped items, and especially the production refactors. This is the pipeline's one planning gate. Record the user's edits in the ledger yourself if they are small (mark rows dropped, vetoed or reordered); for anything needing analysis, resume the step-1 agent with `SendMessage` and the edit request.
 
 If it finds nothing worth covering, say so and skip step 2. Still run step 3 if tests exist.
 
 ## Step 2: write-tests
 
-Only after approval. Prompt: follow `~/.claude/skills/test-pipeline/references/write-tests.md` on the repository at `<path>`; you are running as a subagent; the approved ledger is at `<ledger path>`. That is all: the ledger carries the plan, and the agent reads the code itself.
+Only after approval. Prompt: follow `references/write-tests.md` in the `test-pipeline` skill on the repository at `<path>`; you are running as a subagent; the approved ledger is at `<ledger path>`. That is all: the ledger carries the plan, and the agent reads the code itself.
 
 It returns the report from the step's section 5. Relay it. If it lists **Needs decision** items, ask the user, record the answers in the ledger, and resume the agent with `SendMessage` (or spawn a fresh write-tests agent on the updated ledger).
 
@@ -76,16 +76,16 @@ Steps 1 and 2 work in chunks. If the report ends with remaining chunks under **N
 review-tests only works if the reviewer has not seen the implementation or anyone's knowledge of it. Steps 1 and 2 have read the source, so this agent must be isolated from all of it.
 
 - **Prompt content, and nothing else:**
-    - The instruction to follow `~/.claude/skills/test-pipeline/references/review-tests.md` fully, including its blind Phase 1.
+    - The instruction to follow `references/review-tests.md` in the `test-pipeline` skill fully, including its blind Phase 1.
     - The repository path and the test directories or files in scope. Locating them is fine; describing them is not.
     - Report only; it never edits tests. Fixing is a separate step (below).
-- **Withhold everything else.** Do not pass: summaries or snippets of the source, what the code does, the ledger, the verdicts, which tests were just added or why, coverage numbers, refactors made, bugs found, or your opinion of test quality. Any of that biases the verdicts. The ledger lives under `.claude/` in the repo: do not point the subagent at it, and if it surfaces the file itself, it counts as contamination to note in its report.
+- **Withhold everything else.** Do not pass: summaries or snippets of the source, what the code does, the ledger, the verdicts, which tests were just added or why, coverage numbers, refactors made, bugs found, or your opinion of test quality. Any of that biases the verdicts. The ledger lives under `$HOME/test-pipeline-ledgers/<repo>/`: do not point the subagent at it, and if it surfaces the file itself, it counts as contamination to note in its report.
 
 Relay its report faithfully. It is the pipeline's final answer for this step. Do not re-review the tests or "correct" the subagent from source knowledge; if you disagree with a finding, add a clearly separate note after the report.
 
 ## Step 4: fix-tests (only if the user wants the findings applied)
 
-Ask the user whether to apply the review's findings. If yes, spawn a fresh agent (same spawning rules) with: follow `~/.claude/skills/test-pipeline/references/fix-tests.md` on the repository at `<path>`; the review-tests report is at `<report path>` (or paste the report verbatim if no file was returned), scope as the user approved. Pass nothing else. Fixing needs source, so blindness no longer matters here. Relay its report faithfully.
+Ask the user whether to apply the review's findings. If yes, spawn a fresh agent (same spawning rules) with: follow `references/fix-tests.md` in the `test-pipeline` skill on the repository at `<path>`; the review-tests report is at `<report path>` (or paste the report verbatim if no file was returned), scope as the user approved. Pass nothing else. Fixing needs source, so blindness no longer matters here. Relay its report faithfully.
 
 ## Final summary
 

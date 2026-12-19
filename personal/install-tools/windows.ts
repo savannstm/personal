@@ -20,7 +20,6 @@ import {
     type Bin,
     BIN,
     binDir,
-    CLANG64_BIN,
     cppTool,
     findDir,
     MSYS2,
@@ -28,7 +27,6 @@ import {
     MSYS2_MINGW_PACKAGES,
     POWERSHELL,
     ROOT,
-    type Toolchain,
 } from "./toolchain.ts";
 
 import {
@@ -105,7 +103,7 @@ export interface Archive {
     noPath?: boolean;
     /** Keep the bin dir off PATH and expose each of its exes as a `.cmd` shim in BIN, for apps that ship their own DLLs. */
     shim?: boolean;
-    /** Also packaged in CLANG64, so a clang-only run skips this archive. */
+    /** Also packaged in CLANG64, so this archive is skipped. */
     clang64?: boolean;
     resolve: () => Promise<Release>;
     extract?: (file: string, dest: string) => Promise<void>;
@@ -246,12 +244,6 @@ const magick = (quantum: string): Pick<Archive, "bin" | "resolve"> => ({
 });
 
 const ARCHIVES: Archive[] = [
-    {
-        name: "llvm",
-        noPath: true,
-        clang64: true,
-        resolve: () => githubRelease("llvm/llvm-project", /^clang\+llvm-.*-x86_64-pc-windows-msvc\.tar\.xz$/),
-    },
     { ...cppTool("cmake"), resolve: () => githubRelease("Kitware/CMake", /^cmake-.*-windows-x86_64\.zip$/) },
     {
         ...cppTool("meson"),
@@ -260,21 +252,11 @@ const ARCHIVES: Archive[] = [
     },
     { ...cppTool("ninja"), resolve: () => githubRelease("ninja-build/ninja", /^ninja-win\.zip$/) },
     { ...cppTool("nasm"), resolve: nasmRelease },
-    {
-        ...cppTool("pkgconf"),
-        extract: extractMsi,
-        resolve: () => githubRelease("pkgconf/pkgconf", /^pkgconf-x64-.*\.msi$/),
-    },
     { ...cppTool("zig"), resolve: () => zigRelease("x86_64-windows") },
-    { ...cppTool("upx"), resolve: () => githubRelease("upx/upx", /-win64\.zip$/) },
     {
         bin: ".",
         name: "actionlint",
         resolve: () => githubRelease("rhysd/actionlint", /^actionlint_[\d.]+_windows_amd64\.zip$/),
-    },
-    {
-        ...cppTool("glslang"),
-        resolve: () => githubRelease("KhronosGroup/glslang", /^glslang-main-windows-x86_64-release\.zip$/, "main-tot"),
     },
     { ...cppTool("winflexbison"), resolve: () => githubRelease("lexxmark/winflexbison", /^win_flex_bison-.*\.zip$/) },
     { name: "magick-q8", noPath: true, ...magick("Q8") },
@@ -395,7 +377,7 @@ const APPDATA = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"),
     CONFIG_FILES: [string, string][] = [
         ["alacritty.toml", join(APPDATA, "alacritty", "alacritty.toml")],
         ["github_dark.toml", join(APPDATA, "alacritty", "github_dark.toml")],
-        ["config.toml", join(homedir(), ".cargo", "config.toml")],
+        [".cargo/config.toml", join(homedir(), ".cargo", "config.toml")],
         [".wslconfig", join(homedir(), ".wslconfig")],
         [".claude/CLAUDE.md", join(homedir(), ".claude", "CLAUDE.md")],
     ];
@@ -641,8 +623,8 @@ async function msvcSteps(report: Report): Promise<ElevatedStep[]> {
     return steps;
 }
 
-// `toolchains` only skips work: without "msvc" the Visual Studio Build Tools are left out.
-async function elevatedJobs(report: Report, toolchains: Toolchain[]) {
+// The Visual Studio Build Tools stay installed as a fall-back.
+async function elevatedJobs(report: Report) {
     plan(["prepare", "download", "install"]);
 
     // [name, file, args, attempts]. Runtime installers are retried: dxwebsetup fails sporadically with -9.
@@ -710,9 +692,7 @@ async function elevatedJobs(report: Report, toolchains: Toolchain[]) {
             }
         }
 
-        if (toolchains.includes("msvc")) {
-            steps.push(...(await msvcSteps(report)));
-        }
+        steps.push(...(await msvcSteps(report)));
 
         if (!wslInstalled) {
             steps.push(["wsl", "wsl.exe", ["--install", "--no-distribution"], 1]);
@@ -805,7 +785,7 @@ async function installMsys2(): Promise<Outcome> {
 
 const GNULLVM = "-x86_64-pc-windows-gnullvm";
 
-async function installRustup(toolchains: Toolchain[]): Promise<Outcome> {
+async function installRustup(): Promise<Outcome> {
     plan(["rustup", "toolchains"]);
     if (existsSync(join(CARGO_BIN, "rustup.exe"))) {
         await run("rustup", ["self", "update"]);
@@ -816,11 +796,10 @@ async function installRustup(toolchains: Toolchain[]): Promise<Outcome> {
     }
 
     stage("toolchains");
-    // msvc: the MSVC-host toolchains; clang: gnullvm (alone, there is no MSVC linker on that machine). Both: msvc is the default.
-    const variants = toolchains.map((toolchain) => (toolchain === "clang" ? GNULLVM : ""));
+    // MSVC-host and gnullvm toolchains; msvc is the default.
     await installRustToolchains(
-        variants.flatMap((suffix) => [`stable${suffix}`, `nightly${suffix}`]),
-        `nightly${variants.includes("") ? "" : GNULLVM}`,
+        [GNULLVM, ""].flatMap((suffix) => [`stable${suffix}`, `nightly${suffix}`]),
+        "nightly",
     );
     return "installed";
 }
@@ -943,26 +922,6 @@ async function installNode(): Promise<Outcome> {
     return installed ? "current" : "installed";
 }
 
-const NPM_PACKAGES = ["@caveman-ai/cli", "@colbymchenry/codegraph", "corepack"];
-
-// npm and corepack are .cmd shims, which Windows can't spawn without a shell: cmd.exe resolves them through PATHEXT.
-const cmdRun = (command: string, args: string[]) => run("cmd.exe", ["/d", "/s", "/c", command, ...args]);
-
-/** pnpm through Corepack (installed by NPM_PACKAGES): `enable` writes the pnpm shim into BIN, `install -g` caches the latest pnpm as the default. */
-async function installPnpm(): Promise<void> {
-    await cmdRun("corepack", ["enable", "--install-directory", BIN, "pnpm"]);
-    await cmdRun("corepack", ["install", "-g", "pnpm@latest"]);
-}
-
-/** Global npm CLIs, pinned to `@latest` so reruns upgrade them. */
-async function npmTools(report: Report): Promise<void> {
-    for (const pkg of NPM_PACKAGES) {
-        await report.step(`npm:${pkg}`, async () => {
-            await cmdRun("npm", ["install", "-g", `${pkg}@latest`]);
-        });
-    }
-}
-
 /**
  * Per-user install (no elevation): copies into the user's Fonts folder and registers each file under HKCU,
  * which is where Windows looks for per-user fonts at logon. Version-stamped, since the copies can be locked by apps.
@@ -1016,12 +975,10 @@ export interface Personal {
     registerVscode: () => Promise<void>;
 }
 
-export async function installWindows(report: Report, personal: Personal, toolchains: Toolchain[]) {
+export async function installWindows(report: Report, personal: Personal) {
     mkdirSync(BIN, { recursive: true });
     mkdirSync(TMP, { recursive: true });
-    const clangOnly = !toolchains.includes("msvc");
-    // clang only: cargo's source fallbacks (gnullvm host) link with CLANG64's clang; msvc leaves CLANG64 untouched.
-    process.env.PATH = [BIN, CARGO_BIN, ...(clangOnly ? [CLANG64_BIN] : []), process.env.PATH].join(";");
+    process.env.PATH = [BIN, CARGO_BIN, process.env.PATH].join(";");
 
     // gh goes first: it resolves through the "latest" redirect, and enableGh then hands its login token to every later
     // release lookup (chromium, git, ...), which would otherwise hit the anonymous API limit.
@@ -1030,32 +987,27 @@ export async function installWindows(report: Report, personal: Personal, toolcha
     await report.step(personal.chromium.name, () => installArchive(personal.chromium));
     await report.step(GIT_ARCHIVE.name, () => installArchive(GIT_ARCHIVE));
 
-    const elevated = track("runtimes & msvc", () => elevatedJobs(report, toolchains));
-    // clang takes everything flagged clang64 from CLANG64 instead.
-    const archives = [...ARCHIVES, ...personal.archives].filter((archive) => !clangOnly || !archive.clang64);
+    const elevated = track("runtimes & msvc", () => elevatedJobs(report));
+    // The C/C++ dev tools flagged clang64 come from MSYS2's CLANG64 instead.
+    const archives = [...ARCHIVES, ...personal.archives].filter((archive) => !archive.clang64);
 
     await Promise.all([
         elevated,
         pool(archives, 4, (archive) => report.step(archive.name, () => installArchive(archive))),
         personal.installPrograms(report),
         pool(RUBIES, 2, ([name, resolve]) => report.step(name, async () => installRuby(name, await resolve()))),
-        ...(toolchains.includes("clang") ? [report.step("msys2", installMsys2)] : []),
+        report.step("msys2", installMsys2),
         report.step("claude", installClaude),
         (async () => {
             await report.step("fnm", () => installArchive(FNM_ARCHIVE));
             await report.step("node", installNode);
-            await npmTools(report);
-            await report.step("pnpm", installPnpm);
         })(),
         report.step("inconsolata nerd font", installNerdFont),
         (async () => {
-            await report.step("rustup", () => installRustup(toolchains));
+            await report.step("rustup", installRustup);
             await report.step("cargo-binstall", installBinstall);
-            if (toolchains.includes("msvc")) {
-                await elevated; // compiling fallbacks need the MSVC linker
-            }
-            // Prebuilt binaries are MSVC builds: on the gnullvm host binstall would otherwise compile everything.
-            await cargoTools(report, clangOnly ? ["--targets", "x86_64-pc-windows-msvc"] : []);
+            await elevated; // compiling fallbacks need the MSVC linker
+            await cargoTools(report);
         })(),
         (async () => {
             await report.step("uv", () => installArchive(UV));

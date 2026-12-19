@@ -1,8 +1,6 @@
 import { execFile } from "node:child_process";
 import console from "node:console";
-import { createWriteStream, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
@@ -252,18 +250,12 @@ const CARGO_CRATES = [
     "cargo-about",
     "cargo-fuzz",
     "cargo-semver-checks",
-    "neocmakelsp",
     "sccache",
     "cargo-nextest",
     "cargo-deny",
     "cargo-expand",
-    "bacon",
     "cargo-llvm-cov",
-    "cargo-hack",
     "cargo-cache",
-    "typos-cli",
-    "taplo-cli",
-    "hyperfine",
 ];
 
 export async function cargoTools(report: Report, binstallArgs: string[] = []): Promise<void> {
@@ -282,39 +274,30 @@ export async function uvTools(report: Report, env: Record<string, string> = {}):
     });
 }
 
+const EXTRA_TARGETS = [
+    "i686-pc-windows-msvc",
+    "i686-unknown-linux-gnu",
+    "thumbv7em-none-eabihf",
+    "thumbv6m-none-eabi",
+    "wasm32-unknown-unknown",
+];
+
 export async function installRustToolchains(toolchains: string[], nightly = "nightly"): Promise<void> {
-    const toolchainsDir = join(process.env["RUSTUP_HOME"] ?? join(homedir(), ".rustup"), "toolchains");
-    if (existsSync(toolchainsDir)) {
-        for (const toolchain of readdirSync(toolchainsDir)) {
-            const rustlib = join(toolchainsDir, toolchain, "lib", "rustlib");
-            for (const file of existsSync(rustlib) ? readdirSync(rustlib) : []) {
-                if (file.startsWith("manifest-rust-analyzer-preview-")) rmSync(join(rustlib, file));
-            }
-            // rustup's components list still names rust-analyzer-preview; with its manifest gone, `rustup update` fails reading it.
-            const components = join(rustlib, "components");
-            if (existsSync(components)) {
-                const text = readFileSync(components, "utf8");
-                if (text.includes("rust-analyzer-preview-")) {
-                    const kept = text.split("\n").filter((line) => !line.startsWith("rust-analyzer-preview-"));
-                    writeFileSync(components, kept.join("\n"));
-                    for (const exe of ["rust-analyzer", "rust-analyzer.exe"]) {
-                        rmSync(join(toolchainsDir, toolchain, "bin", exe), { force: true });
-                    }
-                }
-            }
-            rmSync(join(toolchainsDir, toolchain, "share", "doc", "rust-analyzer"), { recursive: true, force: true });
-        }
+    const targets = EXTRA_TARGETS.flatMap((target) => ["-t", target]);
+    for (const toolchain of toolchains) {
+        const stable = toolchain === "stable" || toolchain.startsWith("stable-");
+        // Stable does not ship every component in the complete profile.
+        await run("rustup", [
+            "toolchain",
+            "install",
+            toolchain,
+            "--profile",
+            stable ? "default" : "complete",
+            "--allow-downgrade",
+            ...targets,
+            ...(stable ? ["-c", "rust-analyzer", "-c", "rust-src", "-c", "llvm-tools", "-c", "rust-analysis"] : []),
+        ]);
     }
-    await run("rustup", [
-        "toolchain",
-        "install",
-        ...toolchains,
-        "--profile",
-        "minimal",
-        "--allow-downgrade",
-        ...["clippy", "rustfmt", "rust-src", "rust-analyzer"].flatMap((c) => ["-c", c]),
-    ]);
     await run("rustup", ["default", nightly]);
-    await run("rustup", ["component", "add", "miri", "--toolchain", nightly]);
     await run("rustup", ["target", "add", "armv8r-none-eabihf", "--toolchain", nightly]);
 }

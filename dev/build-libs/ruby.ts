@@ -40,9 +40,9 @@ export const RUBY_DEPENDENCIES: Library[] = [
     {
         name: "libffi",
         source: {
-            archive: "https://github.com/libffi/libffi/releases/download/v3.8.1/libffi-3.8.1.tar.gz",
-            subdir: "libffi-3.8.1",
-            version: "3.8.1",
+            archive: "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz",
+            subdir: "libffi-3.8.3",
+            version: "3.8.3",
         },
         releaseOnly: true,
         toolchains: ["clang"],

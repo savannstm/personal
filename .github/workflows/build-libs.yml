@@ -488,6 +488,30 @@ jobs:
                   retention-days: 14
                   if-no-files-found: warn
 
+    # Publishes the libraries as release libs-<run_number>, marked latest so that consumers can always fetch
+    # https://github.com/<repo>/releases/latest/download/libs.tar.zst. Skipped when the libraries job failed or was skipped.
+    publish-libs:
+        name: Publish libraries
+        needs: libs
+        if: ${{ needs.libs.result == 'success' }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: libs-${{ github.run_number }}
+                  path: libs
+
+            # Paths inside the archive are relative to C:/dev-clang.
+            - name: Pack
+              run: tar --zstd -cf libs.tar.zst -C libs .
+
+            - name: Release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release create "libs-${{ github.run_number }}" libs.tar.zst --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Libraries #${{ github.run_number }}" --notes "Built by run ${{ github.run_id }}." --latest
+
     # The cargo tools in use, with the repo's win-clang-release profile (configs/config.toml) plus -Ztune-cpu=znver1 (rustc's mtune).
     # They come from crates.io, hence `cargo install`: one invocation, so the dependencies the tools share build once in the shared build-dir.
     cargo-tools:

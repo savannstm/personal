@@ -12,10 +12,10 @@ Ground rules:
 
 ## 1. Get the ledger
 
-Look for `<repo>/.claude/test-coverage-ledger.md` (or the path the user names). Read it fully, including its test/mock tooling, exclusions and **Next** list.
+Look for `$HOME/test-pipeline-ledgers/<repo>/test-coverage-ledger.md` (or the path the user names). Read it fully, including its test/mock tooling, exclusions and **Next** list.
 
 - **Ledger exists and the user approved it** (verdicts were posted and not vetoed): proceed with its chunk. If the user is continuing an earlier session, start where the ledger's "Stopped at" says.
-- **No ledger:** run the coverage step first (`~/.claude/skills/test-pipeline/references/coverage.md`), which measures coverage, ranks risk, writes the ledger and stops for the user's go-ahead. Do not improvise your own triage. If the user only wants one small, explicitly named target (a file or function), a ledger with just those rows is enough, but it is still produced by that step.
+- **No ledger:** run the coverage step first (`references/coverage.md` in the `test-pipeline` skill), which measures coverage, ranks risk, writes the ledger and stops for the user's go-ahead. Do not improvise your own triage. If the user only wants one small, explicitly named target (a file or function), a ledger with just those rows is enough, but it is still produced by that step.
 - **Ledger looks stale** (code changed since, sites no longer exist or already covered): refresh the affected rows by re-running the coverage step for those files, rather than writing tests against a plan that no longer matches.
 
 Match the project's test setup: framework, naming, layout, fixtures and assertion style. New tests should look like they were written by the same author.
@@ -46,7 +46,7 @@ Work through the ledger in order, High first. If you run out of context or the s
 - Cover the interesting inputs: boundaries, empty/invalid input, error paths, and the branches the ledger flagged. One parametrized test beats many near-identical ones.
 - Do not hardcode values that will go stale when unrelated code changes (counts of enum members, full lists, version strings) unless the value *is* the contract.
 - If a test exposes a real bug, fix the production code right then, do not defer it to the report and do not bend the test to match the bug. Then prove the fix: the test must fail on the old code and pass on the fixed code (revert the fix or stash it, run, restore, run again), so the fix is shown to cure that exact bug and the test is shown able to fail. If the intended behavior is truly ambiguous (the code could be right and the expectation wrong), say so in the report instead of guessing.
-- Follow the run protocol (`~/.claude/skills/test-pipeline/SKILL.md`): build once and run once per chunk, then only the changed test ids. Offscreen display: a test that opens a window runs under `xvfb-run -a` with `WAYLAND_DISPLAY` unset (Qt: `QT_QPA_PLATFORM=offscreen`), never on the user's desktop. Fix failures in your own tests; do not touch unrelated failing tests.
+- Follow the run protocol in the `test-pipeline` skill: build once and run once per chunk, then only the changed test ids. Offscreen display: a test that opens a window runs under `xvfb-run -a` with `WAYLAND_DISPLAY` unset (Qt: `QT_QPA_PLATFORM=offscreen`), never on the user's desktop. Fix failures in your own tests; do not touch unrelated failing tests.
 
 ### Mocks and fakes
 

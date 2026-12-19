@@ -1,15 +1,19 @@
 [unstable]
-build-std = ["core", "alloc", "std", "panic_abort"]
 profile-rustflags = true
+gc = true
+avoid-dev-deps = true
+sbom = false
 
 [build]
+gc = true
+avoid-dev-deps = true
+sbom = false
 build-dir = "C:/Users/savannstm/cargo-build"
 rustc-wrapper = "sccache"
 
 [target.x86_64-pc-windows-msvc]
 rustflags = [
     "-Clinker=lld-link",
-    "-Clink-arg=-fuse-ld=lld",
     "-Ctarget-cpu=x86-64-v3",
     "-Ctarget-feature=+aes",
     "-Zunstable-options",
@@ -53,10 +57,19 @@ rustflags = [
     "-Lnative=C:/dev/debug/lib",
 ]
 
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0
+
 [profile.win-clang-debug]
 inherits = "dev"
 panic = "abort"
 rustflags = ["-Lnative=C:/dev-clang/debug/lib"]
+
+[profile.win-clang-debug.package."*"]
+debug = 0
 
 [profile.win-msvc-release]
 inherits = "release"
@@ -91,12 +104,43 @@ rustflags = [
     "-Clink-arg=-EMITTOOLVERSIONINFO:NO",
     "-Clink-arg=-NOCOFFGRPINFO",
     "-Clink-arg=-EMITPOGOPHASEINFO",
-    "-Clink-arg=-EMITVOLATILEMETADATA:NO",
     "-Clink-arg=-Brepro",
     "-Clink-arg=-OPT:LLDLTO=3",
     "-Clink-arg=-mllvm:-inline-threshold=400",
     "-Clink-arg=-mllvm:-inlinecold-threshold=45",
     "-Clink-arg=-mllvm:-unroll-threshold-aggressive=450",
+    "-Lnative=C:/dev/release/lib",
+]
+
+[profile.win-msvc-release-size]
+inherits = "win-msvc-release"
+opt-level = "z"
+rustflags = [
+    "-Ctarget-feature=+crt-static",
+    "-Clinker-plugin-lto",
+    "-Cprefer-dynamic=no",
+    "-Cembed-bitcode=yes",
+    "-Zdylib-lto",
+    "-Zdefault-visibility=hidden",
+
+    "-Cllvm-args=-function-sections=true",
+    "-Cllvm-args=-data-sections=true",
+    "-Cllvm-args=-fp-contract=fast",
+    "-Cllvm-args=-denormal-fp-math=positive-zero",
+    "-Cllvm-args=-enable-no-trapping-fp-math=true",
+
+    "-Clink-arg=-DEBUG:NONE",
+    "-Clink-arg=-LTCG",
+    "-Clink-arg=-OPT:REF",
+    "-Clink-arg=-OPT:ICF=10",
+    "-Clink-arg=-OPT:LBR",
+    "-Clink-arg=-INCREMENTAL:NO",
+    "-Clink-arg=-SAFESEH:NO",
+    "-Clink-arg=-EMITTOOLVERSIONINFO:NO",
+    "-Clink-arg=-NOCOFFGRPINFO",
+    "-Clink-arg=-EMITPOGOPHASEINFO",
+    "-Clink-arg=-Brepro",
+    "-Clink-arg=-OPT:LLDLTO=3",
     "-Lnative=C:/dev/release/lib",
 ]
 
@@ -138,6 +182,35 @@ rustflags = [
     "-Lnative=C:/dev-clang/release/lib",
 ]
 
+[profile.win-clang-release-size]
+inherits = "win-clang-release"
+opt-level = "z"
+rustflags = [
+    "-Ctarget-feature=+crt-static",
+    "-Clinker-plugin-lto",
+    "-Cprefer-dynamic=no",
+    "-Cembed-bitcode=yes",
+    "-Zdylib-lto",
+    "-Zdefault-visibility=hidden",
+
+    "-Cllvm-args=-function-sections=true",
+    "-Cllvm-args=-data-sections=true",
+    "-Cllvm-args=-fp-contract=fast",
+    "-Cllvm-args=-denormal-fp-math=positive-zero",
+    "-Cllvm-args=-enable-no-trapping-fp-math=true",
+
+    "-Clink-arg=-Wl,-O3",
+    "-Clink-arg=-Wl,--lto-O3",
+    "-Clink-arg=-Wl,--gc-sections",
+    "-Clink-arg=-Wl,--as-needed",
+    "-Clink-arg=-Wl,--strip-all",
+    "-Clink-arg=-Wl,--build-id=none",
+    "-Clink-arg=-Wl,--icf=all",
+    "-Clink-arg=-Wl,--no-insert-timestamp",
+    "-Clink-arg=-static",
+    "-Lnative=C:/dev-clang/release/lib",
+]
+
 [profile.wasm-release]
 inherits = "release"
 lto = "fat"
@@ -158,8 +231,25 @@ rustflags = [
     "-Cllvm-args=-unroll-threshold-aggressive=450",
 ]
 
+[profile.wasm-release-size]
+inherits = "wasm-release"
+opt-level = "z"
+rustflags = [
+    "-Zunstable-options",
+    "-Zdefault-visibility=hidden",
+
+    "-Cllvm-args=-function-sections=true",
+    "-Cllvm-args=-data-sections=true",
+    "-Cllvm-args=-fp-contract=fast",
+    "-Cllvm-args=-denormal-fp-math=positive-zero",
+    "-Cllvm-args=-enable-no-trapping-fp-math=true",
+]
+
 [profile.linux-debug]
 inherits = "dev"
+
+[profile.linux-debug.package."*"]
+debug = 0
 
 [profile.linux-release]
 inherits = "release"
@@ -186,6 +276,33 @@ rustflags = [
     "-Clink-arg=-Wl,-mllvm,-inline-threshold=400",
     "-Clink-arg=-Wl,-mllvm,-inlinecold-threshold=45",
     "-Clink-arg=-Wl,-mllvm,-unroll-threshold-aggressive=450",
+    "-Clink-arg=-Wl,--gc-sections",
+    "-Clink-arg=-Wl,--as-needed",
+    "-Clink-arg=-Wl,--strip-all",
+    "-Clink-arg=-Wl,--build-id=none",
+    "-Clink-arg=-Wl,--icf=all",
+
+    "-Clink-arg=-Wl,-z,now",
+    "-Clink-arg=-Wl,-z,norelro",
+    "-Clink-arg=-Wl,-z,nosectionheader",
+]
+
+[profile.linux-release-size]
+inherits = "linux-release"
+opt-level = "z"
+rustflags = [
+    "-Clinker-plugin-lto",
+    "-Cprefer-dynamic=no",
+    "-Cembed-bitcode=yes",
+
+    "-Cllvm-args=-function-sections=true",
+    "-Cllvm-args=-data-sections=true",
+    "-Cllvm-args=-fp-contract=fast",
+    "-Cllvm-args=-denormal-fp-math=positive-zero",
+    "-Cllvm-args=-enable-no-trapping-fp-math=true",
+
+    "-Clink-arg=-Wl,-O3",
+    "-Clink-arg=-Wl,--lto-O3",
     "-Clink-arg=-Wl,--gc-sections",
     "-Clink-arg=-Wl,--as-needed",
     "-Clink-arg=-Wl,--strip-all",
