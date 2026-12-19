@@ -1,9 +1,9 @@
 diff --git a/MagickCore/fourier.c b/MagickCore/fourier.c
-index 47aa2b1..3d28bde 100644
+index f1b0d5f..7f180b7 100644
 --- a/MagickCore/fourier.c
 +++ b/MagickCore/fourier.c
-@@ -61,31 +61,242 @@
- #include "MagickCore/resource_.h"
+@@ -62,16 +62,223 @@
+ #include "MagickCore/semaphore.h"
  #include "MagickCore/string-private.h"
  #include "MagickCore/thread-private.h"
 -#if defined(MAGICKCORE_FFTW_DELEGATE)
@@ -29,20 +29,8 @@ index 47aa2b1..3d28bde 100644
 -#endif
 -#endif
 -#if defined(ENABLE_FFTW_DELEGATE)
--#if defined(MAGICKCORE_HAVE_COMPLEX_H)
--#include <complex.h>
--#endif
 -#include <fftw3.h>
--#if !defined(MAGICKCORE_HAVE_CABS)
-+
-+/*
-+  configure defines MAGICKCORE_HAVE_COMPLEX_H whenever <complex.h> merely exists,
-+  which it does under MSVC without a usable C99 _Complex or I.  Four sites further
-+  down switch on it to do native complex arithmetic on fftw_complex; undefining it
-+  once here routes all of them to the two-component code instead, and keeps this
-+  patch to a single hunk.
-+*/
-+#undef MAGICKCORE_HAVE_COMPLEX_H
+-#endif
 +
 +#include "MagickCore/pocketfft.c"
 +
@@ -244,24 +232,6 @@ index 47aa2b1..3d28bde 100644
 +static void fftw_cleanup(void)
 +{
 +}
-+
-+/*
-+  fftw_complex is a bare double[2], so these stay macros over the two components
-+  rather than anything out of <complex.h> - which is deliberately not included,
-+  since MSVC does not provide a C99-compatible one.
-+*/
- #define cabs(z)  (sqrt(z[0]*z[0]+z[1]*z[1]))
--#endif
--#if !defined(MAGICKCORE_HAVE_CARG)
- #define carg(z)  (atan2(cimag(z),creal(z)))
--#endif
--#if !defined(MAGICKCORE_HAVE_CIMAG)
- #define cimag(z)  (z[1])
--#endif
--#if !defined(MAGICKCORE_HAVE_CREAL)
- #define creal(z)  (z[0])
--#endif
--#endif
  
  /*
    Typedef declarations.
