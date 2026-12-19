@@ -440,6 +440,18 @@ export const LIBRARIES: Library[] = [
         args: () => "-DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF",
     },
     {
+        name: "mpg123", // LGPL
+        source: {
+            archive: "https://downloads.sourceforge.net/project/mpg123/mpg123/1.34.1/mpg123-1.34.1.tar.bz2",
+            subdir: "mpg123-1.34.1",
+            version: "1.34.1",
+        },
+        msys2: "mpg123",
+        build: async ({ isDebug, path, root }) => {
+            await buildAutoconf(path, isDebug, root, { args: "--with-default-audio=dummy" });
+        },
+    },
+    {
         name: "lame", // LGPL
         source: {
             archive: "https://downloads.sourceforge.net/project/lame/lame/4.1/lame-4.1.tar.gz",

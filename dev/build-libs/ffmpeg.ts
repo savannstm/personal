@@ -25,7 +25,7 @@ export const FFMPEG_VARIANTS: Record<string, FfmpegVariant> = {
         muxers: "avif,flac,gif,image2,ipod,mp3,mp4,ogg,opus,wav,webm,webp",
         parsers: "aac,ac3,av1,bmp,flac,gif,h264,hevc,mjpeg,mpeg4video,mpegaudio,mpegvideo,opus,png,vc1,vorbis,vp8,vp9,webp",
         // The network is for previewing linked media. FFmpeg's configure needs --static to see what static libraries need.
-        extra: "--enable-libdav1d --enable-libkvazaar --enable-libmp3lame --enable-libopenh264 --enable-libopus --enable-librav1e --enable-libvorbis --enable-libvpx --enable-libwebp --enable-zlib --enable-network --enable-schannel --enable-protocol=http,https,tcp,tls --pkg-config-flags=--static",
+        extra: "--enable-libdav1d --enable-libkvazaar --enable-libmp3lame --enable-libopenh264 --enable-libopus --enable-librav1e --enable-libvorbis --enable-libvpx --enable-libwebp --enable-zlib --enable-network --enable-schannel --enable-protocol=http,https,tcp,tls --pkg-config-flags=--static --extra-libs=-lmpg123",
         training: false,
     },
     rap: {

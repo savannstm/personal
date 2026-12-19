@@ -322,7 +322,7 @@ async function fetchDictionaries(): Promise<string[]> {
 
 // Dependencies of chain libraries that have no trainer: built along with the chain, so those link the prefix's, not CLANG64's.
 // shortcut: not on training runs (their CI jobs set up no Rust for rav1e), where the chain links CLANG64's.
-const CHAIN_DEPENDENCIES = ["libspng", "openh264", "rav1e", "kvazaar", "ogg", "vorbis", "opus", "lame", "libvpx", "libwebp"];
+const CHAIN_DEPENDENCIES = ["libspng", "openh264", "rav1e", "kvazaar", "ogg", "vorbis", "opus", "mpg123", "lame", "libvpx", "libwebp"];
 
 // Training needs the whole chain; a plain build honors --only/--exclude (restrict).
 async function buildChain(force = settings.force, restrict = false, dependencies: readonly string[] = []) {
