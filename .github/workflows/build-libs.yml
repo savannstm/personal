@@ -460,7 +460,7 @@ jobs:
                   rustup toolchain install nightly-x86_64-pc-windows-gnullvm --profile minimal --component rust-src
                   rustup default nightly-x86_64-pc-windows-gnullvm
                   New-Item -ItemType Directory -Force "$HOME/.cargo" | Out-Null
-                  (Get-Content configs/config.toml -Raw) -replace 'build-dir = ".*"', 'build-dir = "C:/cargo-build"' | Set-Content "$HOME/.cargo/config.toml"
+                  (Get-Content configs/.cargo/config.toml -Raw) -replace 'build-dir = ".*"', 'build-dir = "C:/cargo-build"' | Set-Content "$HOME/.cargo/config.toml"
 
             # Repos go to C:, the workspace drive only has ~14 GB free. llvm-project is built by the llvm job.
             - name: Build
@@ -512,7 +512,7 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: gh release create "libs-${{ github.run_number }}" libs.tar.zst --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Libraries #${{ github.run_number }}" --notes "Built by run ${{ github.run_id }}." --latest
 
-    # The cargo tools in use, with the repo's win-clang-release profile (configs/config.toml) plus -Ztune-cpu=znver1 (rustc's mtune).
+    # The cargo tools in use, with the repo's win-clang-release profile (configs/.cargo/config.toml) plus -Ztune-cpu=znver1 (rustc's mtune).
     # They come from crates.io, hence `cargo install`: one invocation, so the dependencies the tools share build once in the shared build-dir.
     cargo-tools:
         name: Cargo tools
@@ -550,7 +550,7 @@ jobs:
                   Add-Content $env:GITHUB_PATH 'C:\msys64\clang64\bin'
                   rustup toolchain install nightly-x86_64-pc-windows-gnullvm --profile minimal --component rust-src
                   rustup default nightly-x86_64-pc-windows-gnullvm
-                  $config = (Get-Content configs/config.toml -Raw) -replace 'build-dir = ".*"', 'build-dir = "C:/cargo-build"'
+                  $config = (Get-Content configs/.cargo/config.toml -Raw) -replace 'build-dir = ".*"', 'build-dir = "C:/cargo-build"'
                   $config = $config -replace '(?s)(\[profile\.win-clang-release\].*?rustflags = \[)', '$1"-Ztune-cpu=znver1",'
                   New-Item -ItemType Directory -Force "$HOME/.cargo" | Out-Null
                   Set-Content "$HOME/.cargo/config.toml" $config
