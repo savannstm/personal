@@ -210,11 +210,12 @@ export async function buildAutoconf(
     // In ImageMagick's libtool shared link, -resource-dir from LDFLAGS never reached clang: compiler-rt was then missing or
     // taken from CLANG64 (duplicate symbols). libtool runs $CC as the command prefix, so the flag goes there.
     const resourceFlag = ownRuntimes && !ownClang ? ` -resource-dir=${installedRuntimes(buildRoot(false))!.resourceDir}` : "",
-        // configure also compiles helper programs with CC alone (gmp's gen-fac.c includes stdlib.h, which needs mm_malloc.h).
-        // Not CXX: builtin headers ahead of libc++'s wrappers break C++ includes.
-        ccHeaders = resourceFlag ? ` -isystem ${clangBuiltinHeaders()}` : "";
+        // configure also compiles helper programs with CC/CXX alone (gmp's gen-fac.c and ICU need mm_malloc.h / stdbool.h).
+        // Use -idirafter for CXX so clang's builtin headers never shadow libc++'s wrappers.
+        ccHeaders = resourceFlag ? ` -isystem ${clangBuiltinHeaders()}` : "",
+        cxxHeaders = resourceFlag ? ` -idirafter ${clangBuiltinHeaders()}` : "";
 
-    await bash`cd ${msysPath} && ${env} CC="sccache ${tools.cc}${resourceFlag}${ccHeaders}" CXX="sccache ${tools.cxx}${resourceFlag}" ${libsArg} ${configure} ${args} ${buildType} --prefix=${nativePrefix ? prefix : toMsysPath(prefix)} ${libtoolFlags}`;
+    await bash`cd ${msysPath} && ${env} CC="sccache ${tools.cc}${resourceFlag}${ccHeaders}" CXX="sccache ${tools.cxx}${resourceFlag}${cxxHeaders}" ${libsArg} ${configure} ${args} ${buildType} --prefix=${nativePrefix ? prefix : toMsysPath(prefix)} ${libtoolFlags}`;
 
     if (libtool) {
         const libtoolPath = `${path}/libtool`;

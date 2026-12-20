@@ -1043,7 +1043,7 @@ export const LIBRARIES: Library[] = [
 
             const targetOs = msvc ? "win64" : "mingw32",
                 msvcToolchain = msvc ? "--toolchain=msvc" : "",
-                common = `--target-os=${targetOs} --arch=x86_64 --cpu=x86-64-v3 ${msvcToolchain} --stdc=gnu17 --stdcxx=gnu++23 --cc=${CC} --cxx=${CXX} --ar=${AR} --strip=${STRIP} --ld=${CC} --ranlib=${RANLIB} --windres=${WINDRES} --disable-autodetect --disable-all --enable-asm --enable-protocol=file --enable-avformat --enable-avcodec --enable-avfilter --enable-swscale --enable-swresample --extra-cflags="${CFLAGS}" --extra-ldflags="${LDFLAGS}" --extra-cxxflags="${CXXFLAGS}" --optflags="${CFLAGS}"`,
+                common = `--target-os=${targetOs} --arch=x86_64 --cpu=x86-64-v3 ${msvcToolchain} --stdc=gnu17 --stdcxx=gnu++23 --cc=${CC} --cxx=${CXX} --ar=${AR} --strip=${STRIP} --ld=${CC} --ranlib=${RANLIB} --windres=${WINDRES} --disable-autodetect --disable-all --enable-asm --enable-protocol=file --enable-avformat --enable-avcodec --enable-avfilter --enable-swscale --enable-swresample --extra-cflags="${CFLAGS}" --extra-ldflags="${LDFLAGS}" --extra-cxxflags="${CXXFLAGS}"`,
                 buildType = isDebug
                     ? "--disable-optimizations --enable-debug --disable-stripping"
                     : "--enable-optimizations --disable-debug --enable-stripping";
