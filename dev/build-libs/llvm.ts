@@ -10,16 +10,16 @@ import { raw } from "./shell.ts";
 import { CLANG_WIN_TARGET, DEFAULT_PROFILE, marchFlags, releaseOptFlags } from "./toolchain.ts";
 import type { Ctx, Library, ToolchainProfile } from "./types.ts";
 
-const LLVM_SOURCE = { git: "https://github.com/llvm/llvm-project", tag: "llvmorg-23.1.6" };
+const LLVM_SOURCE = { git: "https://github.com/llvm/llvm-project", tag: "llvmorg-23.1.8" };
 export const LLVM_MAJOR = /\d+/.exec(LLVM_SOURCE.tag)![0];
 const LLVM_PROFILE: Partial<ToolchainProfile> = {
-        cxxStd: "20",
-        debugOpt: false,
-        march: "x86-64-v3",
-        mtune: "znver1",
-        ownClang: false,
-        rtti: true,
-    };
+    cxxStd: "20",
+    debugOpt: false,
+    march: "x86-64-v3",
+    mtune: "znver1",
+    ownClang: false,
+    rtti: true,
+};
 
 const LLVM_COMMON_ARGS = `-DLLVM_PARALLEL_LINK_JOBS=2 -DLLVM_TARGETS_TO_BUILD=X86 -DCLANG_DEFAULT_CXX_STDLIB=libc++ -DCLANG_DEFAULT_RTLIB=compiler-rt -DCLANG_DEFAULT_UNWINDLIB=libunwind -DLLVM_ENABLE_RPMALLOC=ON -DLLVM_ENABLE_ASSERTIONS=OFF -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_DOCS=OFF -DLLVM_INCLUDE_UTILS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_ENABLE_BINDINGS=OFF -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_LIBPFM=OFF -DCLANG_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_DOCS=OFF -DCLANG_BUILD_EXAMPLES=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF -DCLANG_ENABLE_OBJC_REWRITER=OFF -DCLANG_TOOLS_EXTRA_INCLUDE_DOCS=OFF -DLLDB_INCLUDE_TESTS=OFF -DLLDB_ENABLE_PYTHON=OFF -DLLDB_ENABLE_PYTHON_LIMITED_API=OFF -DLLDB_ENABLE_SWIG=OFF -DLLDB_ENABLE_DYNAMIC_SCRIPTINTERPRETERS=OFF -DLLDB_ENABLE_LUA=OFF -DLLDB_ENABLE_LZMA=OFF -DLLDB_ENABLE_LIBEDIT=OFF -DLLDB_ENABLE_CURSES=OFF -DLLDB_ENABLE_LIBXML2=OFF -DLLDB_ENABLE_TREESITTER=OFF -DLLDB_ENABLE_PROTOCOL_SERVERS=OFF -DLLDB_ENABLE_MTE=OFF -DLLDB_ENABLE_LIBCXX_TESTS=OFF -DLLVM_ENABLE_ZLIB=FORCE_ON -DZLIB_LIBRARY=${CLANG64}/lib/libz.a -DZLIB_INCLUDE_DIR=${CLANG64}/include -DLLVM_ENABLE_ZSTD=FORCE_ON -DLLVM_USE_STATIC_ZSTD=ON -DLLVM_USE_STATIC_LIBXML2=ON -DLIBXML2_DEFINITIONS=-DLIBXML_STATIC`;
 
@@ -86,7 +86,8 @@ async function buildLlvmTablegen(llvmPath: string) {
     await $`ninja ${LLVM_TABLEGEN_TOOLS}`.cwd(LLVM_TABLEGEN_DIR);
 }
 
-const llvmRuntimesArgs = () => `${LLVM_COMMON_ARGS} -DLLVM_ENABLE_RUNTIMES="compiler-rt;libcxx;libcxxabi;libunwind;openmp" -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_STATIC=ON -DLIBCXX_ENABLE_STATIC_ABI_LIBRARY=ON -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_STATIC=ON -DLIBUNWIND_ENABLE_SHARED=OFF -DLIBUNWIND_ENABLE_STATIC=ON -DLIBOMP_ENABLE_SHARED=OFF -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=ON -DCOMPILER_RT_INSTALL_PATH=${buildRoot(false)}/lib/clang/${LLVM_MAJOR} -DCOMPILER_RT_BUILD_SANITIZERS=ON -DCOMPILER_RT_BUILD_PROFILE=ON -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON -DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON -DSANITIZER_CXX_ABI=libc++ -DCMAKE_C_COMPILER_TARGET=${CLANG_WIN_TARGET} -DCMAKE_CXX_COMPILER_TARGET=${CLANG_WIN_TARGET} -DSANITIZER_CXX_ABI_LIBRARIES="-Llib;-lc++;-lc++abi;-lunwind"`;
+const llvmRuntimesArgs = () =>
+    `${LLVM_COMMON_ARGS} -DLLVM_ENABLE_RUNTIMES="compiler-rt;libcxx;libcxxabi;libunwind;openmp" -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_STATIC=ON -DLIBCXX_ENABLE_STATIC_ABI_LIBRARY=ON -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_STATIC=ON -DLIBUNWIND_ENABLE_SHARED=OFF -DLIBUNWIND_ENABLE_STATIC=ON -DLIBOMP_ENABLE_SHARED=OFF -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=ON -DCOMPILER_RT_INSTALL_PATH=${buildRoot(false)}/lib/clang/${LLVM_MAJOR} -DCOMPILER_RT_BUILD_SANITIZERS=ON -DCOMPILER_RT_BUILD_PROFILE=ON -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON -DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON -DSANITIZER_CXX_ABI=libc++ -DCMAKE_C_COMPILER_TARGET=${CLANG_WIN_TARGET} -DCMAKE_CXX_COMPILER_TARGET=${CLANG_WIN_TARGET} -DSANITIZER_CXX_ABI_LIBRARIES="-Llib;-lc++;-lc++abi;-lunwind"`;
 
 // The name cc-rs and cmake-rs pass for Rust's gnullvm target.
 const PC_VENDOR_TARGET = "x86_64-pc-windows-gnu";
@@ -136,21 +137,15 @@ export const llvmProject: Library = {
     prepare: async ({ path }) => {
         await applyPatch(path, "llvm-argdumper.patch");
         await applyPatch(path, "llvm-rpmalloc-mingw.patch");
-        pruneLlvmSources(path, [
-            "clang",
-            "clang-tools-extra",
-            "cmake",
-            "libc",
-            "lld",
-            "lldb",
-            "llvm",
-            "third-party",
-        ]);
+        pruneLlvmSources(path, ["clang", "clang-tools-extra", "cmake", "libc", "lld", "lldb", "llvm", "third-party"]);
         for (const project of ["lld", "lldb"]) {
             replaceInFile(`${path}/${project}/CMakeLists.txt`, "add_subdirectory(docs)", "");
         }
         await buildLlvmTablegen(path);
-        const optFlags = [...marchFlags({ ...DEFAULT_PROFILE, ...LLVM_PROFILE }), ...releaseOptFlags(false, false)].join(" ");
+        const optFlags = [
+            ...marchFlags({ ...DEFAULT_PROFILE, ...LLVM_PROFILE }),
+            ...releaseOptFlags(false, false),
+        ].join(" ");
         if (await trainLlvm(path, llvmArgs(LLVM_TABLEGEN_BIN), optFlags)) {
             throw new TrainingDone("LLVM profile trained; skipping the build.");
         }
