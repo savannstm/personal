@@ -505,7 +505,7 @@ function buildShared(toolchain: Toolchain, profile: ToolchainProfile, ownClang: 
             );
             ldflags.push(`-resource-dir ${runtimes.resourceDir}`);
         }
-        ldflags.push(...runtimes.libDirs.map((dir) => `-L${dir}`), "-lc++abi", "-lunwind");
+        ldflags.push(...runtimes.libDirs.map((dir) => `-L${dir}`), "-lc++", "-lc++abi", "-lunwind");
     }
 
     ldflags.push("-rtlib=compiler-rt", "--unwindlib=libunwind");
