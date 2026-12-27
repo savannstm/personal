@@ -79,7 +79,7 @@ export const LIBRARIES: Library[] = [
     // --- Tier 0: no dependencies on anything else in this list ---
     {
         name: "opencl-headers",
-        source: { git: "https://github.com/KhronosGroup/OpenCL-Headers", tag: "v2026.05.29" },
+        source: { git: "https://github.com/KhronosGroup/OpenCL-Headers", tag: "v2026.12.21" },
         msys2: "opencl-headers",
         args: () => `-DOPENCL_HEADERS_BUILD_TESTING=OFF -DOPENCL_HEADERS_BUILD_CXX_TESTS=OFF`,
     },
@@ -279,7 +279,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "libdeflate",
-        source: { git: "https://github.com/ebiggers/libdeflate", tag: "v1.26" },
+        source: { git: "https://github.com/ebiggers/libdeflate", tag: "v1.27" },
         msys2: "libdeflate",
         args: ({ isDebug }) =>
             `-DLIBDEFLATE_COMPRESSION_SUPPORT=ON -DLIBDEFLATE_DECOMPRESSION_SUPPORT=ON -DLIBDEFLATE_ZLIB_SUPPORT=ON -DLIBDEFLATE_GZIP_SUPPORT=OFF -DLIBDEFLATE_BUILD_GZIP=OFF -DLIBDEFLATE_BUILD_TESTS=OFF -DLIBDEFLATE_BUILD_STATIC_LIB=${cmakeVal(!isDebug)} -DLIBDEFLATE_BUILD_SHARED_LIB=${cmakeVal(isDebug)}`,
@@ -407,7 +407,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "dav1d",
-        source: { git: "https://code.videolan.org/videolan/dav1d", tag: "1.5.5" },
+        source: { git: "https://code.videolan.org/videolan/dav1d", tag: "1.6.0" },
         build: "meson",
         msys2: "dav1d",
         args: () =>
@@ -652,7 +652,7 @@ export const LIBRARIES: Library[] = [
     // --- Tier 1: depend only on Tier 0 libs ---
     {
         name: "opencl-icd",
-        source: { git: "https://github.com/KhronosGroup/OpenCL-ICD-Loader", tag: "v2026.05.29" },
+        source: { git: "https://github.com/KhronosGroup/OpenCL-ICD-Loader", tag: "v2026.12.21" },
         archPkg: "ocl-icd",
         profile: { pgo: false },
         msys2: "opencl-icd",
@@ -844,7 +844,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "libgit2",
-        source: { git: "https://github.com/libgit2/libgit2", tag: "v1.9.8" },
+        source: { git: "https://github.com/libgit2/libgit2", tag: "v2.0.0" },
         msys2: "libgit2",
         args: () =>
             `-DBUILD_CLI=OFF -DBUILD_FUZZERS=OFF -DUSE_THREADS=ON -DUSE_NSEC=ON -DUSE_SSH=exec -DUSE_HTTPS=ON -DREGEX_BACKEND=pcre2 -DDEPRECATE_HARD=ON`,
@@ -1141,13 +1141,13 @@ export const LIBRARIES: Library[] = [
         archPkg: "qt6-base",
         profile: { asan: true, debugOpt: false, rtti: true },
         build: async ({ isDebug, msvc, path }) => {
-            const submodules = ["qtbase", "qtimageformats", "qttools", "qtsvg"],
+            const submodules = ["qtbase", "qtimageformats", "qttools", "qtsvg", "qtwebsockets"],
                 qpa = "windows",
                 reduceExports = msvc ? "" : "-reduce-exports",
                 ssl = "-ssl -schannel -no-openssl",
                 graphics = "-opengl desktop -no-egl",
                 winStyles = "-feature-style-windows -feature-style-windows11 -feature-style-windowsvista",
-                common = `-no-guess-compiler -cmake-generator Ninja -c++std c++23 -gui -widgets -submodules ${submodules.join(",")} -pch -qpa "${qpa}" ${reduceExports} -disable-deprecated-up-to 0x060213 -nomake tests -nomake examples -nomake benchmarks -nomake manual-tests -nomake minimal-static-tests -nomake doc-snippets  -no-emojisegmenter -no-appstore-compliant -no-sbom -no-sbom-json -no-sbom-verify -no-system-proxies -no-mimetype-database -no-icu -no-gif -no-dbus ${ssl} -no-libb2 -system-harfbuzz -system-freetype -system-libpng -system-libjpeg -system-webp -system-zlib -system-doubleconversion -system-pcre -system-libmd4c -no-tiff -no-jasper -no-mng -no-zstd ${graphics}`,
+                common = `-no-guess-compiler -cmake-generator Ninja -c++std c++23 -gui -widgets -submodules ${submodules.join(",")} -pch -qpa "${qpa}" ${reduceExports} -disable-deprecated-up-to 0x060213 -nomake tests -nomake examples -nomake benchmarks -nomake manual-tests -nomake minimal-static-tests -nomake doc-snippets -no-emojisegmenter -no-appstore-compliant -no-sbom -no-sbom-json -no-sbom-verify -no-system-proxies -no-mimetype-database -no-icu -no-gif -no-dbus ${ssl} -no-libb2 -system-harfbuzz -system-freetype -system-libpng -system-libjpeg -system-webp -system-zlib -system-doubleconversion -system-pcre -system-libmd4c -no-tiff -no-jasper -no-mng -no-zstd ${graphics}`,
                 featureToggles = `-feature-accessibility -feature-animation -feature-calendarwidget -feature-cborstreamreader -feature-cborstreamwriter -feature-datetimeedit -feature-datetimeparser -feature-designer -feature-dom -feature-draganddrop -feature-imageformat_bmp -feature-imageformat_jpeg -feature-imageformat_png -feature-imageformat_xpm -no-feature-linguist -feature-rubberband -feature-style-stylesheet ${winStyles} -feature-texthtmlparser -feature-textmarkdownreader -feature-wizard -no-feature-androiddeployqt -no-feature-appstore-compliant -no-feature-assistant -no-feature-brotli -no-feature-distancefieldgenerator -no-feature-dnslookup -no-feature-dtls -no-feature-effects -no-feature-emojisegmenter -no-feature-fullqthelp -no-feature-gestures -no-feature-gssapi -no-feature-hijricalendar -no-feature-imageformat_ppm -no-feature-imageformat_xbm -no-feature-islamiccivilcalendar -no-feature-jalalicalendar -no-feature-kmap2qmap -no-feature-macdeployqt -no-feature-harmonydeployqt -no-feature-movie -no-feature-ocsp -no-feature-openssl-hash -no-feature-pdf -no-feature-pixeltool -no-feature-printsupport -no-feature-qdbus -no-feature-qdoc -no-feature-qdoc_coverage -no-feature-qmake -no-feature-qtattributionsscanner -no-feature-qtdiag -no-feature-qtplugininfo -no-feature-sessionmanager -no-feature-socks5 -no-feature-splashscreen -no-feature-sql -no-feature-sspi -no-feature-tabletevent -feature-testlib -no-feature-textmarkdownwriter -no-feature-textodfwriter -no-feature-timezone -no-feature-timezone_locale -no-feature-timezone_tzdb -no-feature-topleveldomain -no-feature-tuiotouch -no-feature-udpsocket -no-feature-wasm-exceptions -no-feature-wasm-jspi -no-feature-wasm-simd128 -no-feature-wasmdeployqt -no-feature-windeployqt -no-feature-vulkan`;
 
             await $`git submodule update --init --depth 1 ${submodules}`.cwd(path);
@@ -1190,6 +1190,7 @@ export const LIBRARIES: Library[] = [
     rubyX64("ruby-3.3.14", "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.14.tar.gz", "3.3.14"),
     rubyX64("ruby-3.4.13", "https://cache.ruby-lang.org/pub/ruby/3.4/ruby-3.4.13.tar.gz", "3.4.13"),
     rubyX64("ruby-4.0.10", "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz", "4.0.10"),
+    rubyX64("ruby-4.1.0", "https://cache.ruby-lang.org/pub/ruby/4.1/ruby-4.1.0.tar.gz", "4.1.0"),
 
     llvmProject,
     llvmRuntimes,

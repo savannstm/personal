@@ -40,9 +40,9 @@ const dep = (find: string, targets: string, headers: string, body: string): Pkg 
 
 const PKGS: Record<string, Pkg> = {
     Qt6: {
-        find: "Qt6 CONFIG REQUIRED COMPONENTS Core Gui Widgets Network Svg SvgWidgets OpenGL OpenGLWidgets Concurrent Test Xml UiTools",
+        find: "Qt6 CONFIG REQUIRED COMPONENTS Core Gui Widgets Network WebSockets Svg SvgWidgets OpenGL OpenGLWidgets Concurrent Test Xml UiTools",
         targets:
-            "Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Svg Qt6::SvgWidgets Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Concurrent Qt6::Test Qt6::Xml Qt6::UiTools",
+            "Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::WebSockets Qt6::Svg Qt6::SvgWidgets Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Concurrent Qt6::Test Qt6::Xml Qt6::UiTools",
         extra: `set_target_properties(t PROPERTIES AUTOMOC ON)
 qt_import_plugins(t INCLUDE Qt6::QOffscreenIntegrationPlugin)`,
         code: `#include <QApplication>
@@ -55,6 +55,7 @@ qt_import_plugins(t INCLUDE Qt6::QOffscreenIntegrationPlugin)`,
 #include <QOpenGLWidget>
 #include <QSvgRenderer>
 #include <QUiLoader>
+#include <QWebSocket>
 #include <QtConcurrentRun>
 #include <cstdio>
 class Obj : public QObject { Q_OBJECT public: using QObject::QObject; Q_SIGNAL void ping(int); };
@@ -66,6 +67,7 @@ int main(int argc, char **argv) {
     Obj o; int got = 0; QObject::connect(&o, &Obj::ping, [&](int v) { got = v; }); emit o.ping(3); CHECK(got == 3);
     CHECK(QtConcurrent::run([] { return 5; }).result() == 5);
     QNetworkAccessManager net; QOpenGLWidget gl; QUiLoader loader; CHECK(!loader.availableWidgets().isEmpty());
+    QWebSocket socket; CHECK(socket.state() == QAbstractSocket::UnconnectedState);
     QSvgRenderer svg(QByteArray("<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'/>")); CHECK(svg.isValid());
     QDomDocument dom; CHECK(dom.setContent(QStringLiteral("<a/>")));
     const auto formats = QImageReader::supportedImageFormats();
