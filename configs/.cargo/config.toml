@@ -5,8 +5,6 @@ avoid-dev-deps = true
 sbom = false
 
 [build]
-gc = true
-avoid-dev-deps = true
 sbom = false
 build-dir = "C:/Users/savannstm/cargo-build"
 rustc-wrapper = "sccache"

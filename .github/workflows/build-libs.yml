@@ -532,7 +532,8 @@ jobs:
             - name: Release
               env:
                   GH_TOKEN: ${{ github.token }}
-              run: gh release create "libs-${{ github.run_number }}" libs.tar.zst --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Libraries #${{ github.run_number }}" --notes "Built by run ${{ github.run_id }}." --latest
+              run: |
+                  gh release create "libs-${{ github.run_number }}" libs.tar.zst --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Libraries #${{ github.run_number }}" --notes "Built by run ${{ github.run_id }}." --latest
 
     # The cargo tools in use, with the repo's win-clang-release profile (configs/.cargo/config.toml) plus -Ztune-cpu=znver1 (rustc's mtune).
     # They come from crates.io, hence `cargo install`: one invocation, so the dependencies the tools share build once in the shared build-dir.

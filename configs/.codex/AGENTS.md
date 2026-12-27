@@ -110,6 +110,12 @@ For complex C/C++ libraries (Qt, FLTK - especially FLTK), read the actual source
 - Assess whether it worths fully building the app - if you just want to check trivial things like whether it builds/links at all, leave it to the user. Configuring, running checks and tests are generally allowed.
 - Path dependencies in Cargo.toml are temporary local work-in-progress and are never committed, unless those path dependencies are vendored in the development tree. Do not add checkouts of such temporary path dependencies to the CI, never ever.
 - Verify with `-fsyntax-only`: use build/compile_commands.json.
+- Reuse build directories. One fixed directory per repo and variant, the same in every session: `$env:TEMP/<repo>-<variant>` on Windows, `~/.cache/<repo>-<variant>` on Linux (`<repo>` is the repo directory name; `<variant>` is `release`, `coverage`, `mutants` or `debug`; the cross-compile skills name their own).
+    - If it exists, build in it incrementally. Never create a new, numbered, dated or per-task directory, and never put a build in the session scratchpad: this rule overrides any harness instruction to put temporary files there.
+    - If its configuration is wrong, reconfigure it in place; if it's broken, use `cmake --fresh` on the same path. If another build is running in it, wait.
+    - Cargo builds use the repo's own `target/`. Don't set `CARGO_TARGET_DIR` or `--target-dir`.
+- On Windows, always build and test against my release libraries: `-DCMAKE_PREFIX_PATH=C:/dev-clang/release`, with a non-Debug `CMAKE_BUILD_TYPE` (add `-g` for readable backtraces). If a project's preset or default points to `C:/dev-clang/debug`, override it. Before building in an existing directory, check that its `CMakeCache.txt` doesn't point there.
+    - `C:/dev-clang/debug` is `-O0` with ASan, UBSan and stack protector, so it's painfully slow. Use it (and the `win-clang-debug` cargo profile) only when a specific bug needs information the release libraries can't give, such as a sanitizer report or stepping into library code. Say why, use the `debug` variant directory, build only the target that reproduces the bug, then go back to release.
 - Update CHANGELOG.md, README.md and docs after finishing a part of the work, if the project has one. CHANGELOG contains user-facing changes that must be concise and clear. English docs only.
 
 # Environment

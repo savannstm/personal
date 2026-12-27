@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
 import console from "node:console";
 import { createWriteStream } from "node:fs";
-import { Readable } from "node:stream";
+import type { IncomingMessage } from "node:http";
+import https from "node:https";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
@@ -72,14 +73,32 @@ export async function getText(url: string): Promise<string> {
     return (await get(url)).text();
 }
 
+// node:https rather than fetch: fetch streams GitHub release assets about 6x slower.
+function open(url: string, redirects = 10): Promise<[IncomingMessage, string]> {
+    return new Promise((resolve, reject) => {
+        const request = https.get(url, { headers: headersFor(url), timeout: 300_000 }, (response) => {
+            const { statusCode = 0, statusMessage, headers } = response;
+            if (statusCode >= 300 && statusCode < 400 && headers.location && redirects > 0) {
+                response.resume();
+                resolve(open(new URL(headers.location, url).href, redirects - 1));
+            } else if (statusCode !== 200) {
+                response.resume();
+                reject(new Error(`GET ${url}: ${statusCode} ${statusMessage}`));
+            } else {
+                resolve([response, url]);
+            }
+        });
+        request.on("timeout", () => request.destroy(new Error(`GET ${url}: timed out`))).on("error", reject);
+    });
+}
+
 export async function download(url: string, dest: string): Promise<string> {
     stage("download");
-    const response = await get(url),
-        body = Readable.fromWeb(response.body!),
-        received = transfer(Number(response.headers.get("content-length")) || 0);
+    const [body, finalUrl] = await open(url),
+        received = transfer(Number(body.headers["content-length"]) || 0);
     body.on("data", (chunk: Uint8Array) => received(chunk.length));
     await pipeline(body, createWriteStream(dest));
-    return response.url;
+    return finalUrl;
 }
 
 export async function redirectTarget(url: string): Promise<string> {

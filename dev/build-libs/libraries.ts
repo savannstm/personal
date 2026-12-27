@@ -99,7 +99,7 @@ export const LIBRARIES: Library[] = [
 
     {
         name: "mimalloc",
-        source: { git: "https://github.com/microsoft/mimalloc", tag: "v3.7.2" },
+        source: { git: "https://github.com/microsoft/mimalloc", tag: "v3.7.3" },
         releaseOnly: true,
         msys2: "mimalloc",
         args: ({ isDebug }) =>
@@ -298,7 +298,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "quickjs",
-        source: { git: "https://github.com/quickjs-ng/quickjs", tag: "v0.18.0" },
+        source: { git: "https://github.com/quickjs-ng/quickjs", tag: "v0.19.0" },
         archPkg: "quickjs-ng",
         msys2: "quickjs-ng",
         args: () => `-DQJS_ENABLE_ASAN=OFF`,
@@ -665,7 +665,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "libjpeg-turbo",
-        source: { git: "https://github.com/libjpeg-turbo/libjpeg-turbo", tag: "3.2.1" },
+        source: { git: "https://github.com/libjpeg-turbo/libjpeg-turbo", tag: "3.2.2" },
         msys2: "libjpeg-turbo",
         args: ({ isDebug }) =>
             `-DWITH_ARITH_DEC=ON -DWITH_ARITH_ENC=ON -DWITH_JAVA=OFF -DWITH_JPEG7=OFF -DWITH_JPEG8=OFF -DWITH_SIMD=ON -DWITH_TURBOJPEG=ON -DWITH_TOOLS=OFF -DWITH_TESTS=OFF -DWITH_FUZZ=OFF -DFORCE_INLINE=ON -DENABLE_SHARED=${cmakeVal(isDebug)} -DENABLE_STATIC=${cmakeVal(!isDebug)} -DWITH_SYSTEM_SPNG=ON -DWITH_SYSTEM_ZLIB=ON`,
@@ -847,7 +847,7 @@ export const LIBRARIES: Library[] = [
         source: { git: "https://github.com/libgit2/libgit2", tag: "v1.9.8" },
         msys2: "libgit2",
         args: () =>
-            `-DBUILD_CLI=OFF -DBUILD_FUZZERS=OFF -DUSE_THREADS=ON -DUSE_NSEC=ON -DUSE_SSH=OFF -DUSE_HTTPS=ON -DREGEX_BACKEND=pcre2 -DDEPRECATE_HARD=ON`,
+            `-DBUILD_CLI=OFF -DBUILD_FUZZERS=OFF -DUSE_THREADS=ON -DUSE_NSEC=ON -DUSE_SSH=exec -DUSE_HTTPS=ON -DREGEX_BACKEND=pcre2 -DDEPRECATE_HARD=ON`,
         prepare: async ({ path }) => {
             await applyPatch(path, "libgit2-pkg-config.patch");
             replaceInFile(`${path}/CMakeLists.txt`, "include(DefaultCFlags)", "");
@@ -906,10 +906,10 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "libarchive",
-        source: { git: "https://github.com/libarchive/libarchive", tag: "v3.8.11" },
+        source: { git: "https://github.com/libarchive/libarchive", tag: "v3.8.12" },
         msys2: "libarchive",
         args: () =>
-            `-DENABLE_MBEDTLS=OFF -DENABLE_NETTLE=OFF -DENABLE_OPENSSL=OFF -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZO=OFF -DENABLE_LZMA=ON -DENABLE_ZSTD=OFF -DENABLE_ZLIB=OFF -DENABLE_BZip2=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_WIN32_XMLLITE=OFF -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_LIBGCC=OFF -DENABLE_CNG=ON -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF -DENABLE_XATTR=OFF -DENABLE_ACL=OFF -DENABLE_ICONV=OFF -DENABLE_TEST=OFF -DENABLE_COVERAGE=OFF -DENABLE_WERROR=OFF -DPOSIX_REGEX_LIB=NONE`,
+            `-DENABLE_MBEDTLS=OFF -DENABLE_NETTLE=OFF -DENABLE_OPENSSL=OFF -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZO=OFF -DENABLE_LZMA=ON -DENABLE_ZSTD=OFF -DENABLE_ZLIB=ON -DENABLE_BZip2=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_WIN32_XMLLITE=OFF -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_LIBGCC=OFF -DENABLE_CNG=ON -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF -DENABLE_XATTR=OFF -DENABLE_ACL=OFF -DENABLE_ICONV=OFF -DENABLE_TEST=OFF -DENABLE_COVERAGE=OFF -DENABLE_WERROR=OFF -DPOSIX_REGEX_LIB=NONE`,
         finish: async ({ isDebug, root }) => {
             if (!isDebug) {
                 stripDllImport(`${root}/include/archive.h`);
@@ -1065,7 +1065,7 @@ export const LIBRARIES: Library[] = [
     },
     {
         name: "imagemagick",
-        source: { git: "https://github.com/imagemagick/imagemagick", tag: "7.1.2-38" },
+        source: { git: "https://github.com/imagemagick/imagemagick", tag: "7.1.2-39" },
         profile: { asan: true, debugOpt: false },
         variants: () => settings.magickVariants.map(magickSuffix).sort().join(","),
         prepare: async ({ msvc, path }) => {
@@ -1148,7 +1148,7 @@ export const LIBRARIES: Library[] = [
                 graphics = "-opengl desktop -no-egl",
                 winStyles = "-feature-style-windows -feature-style-windows11 -feature-style-windowsvista",
                 common = `-no-guess-compiler -cmake-generator Ninja -c++std c++23 -gui -widgets -submodules ${submodules.join(",")} -pch -qpa "${qpa}" ${reduceExports} -disable-deprecated-up-to 0x060213 -nomake tests -nomake examples -nomake benchmarks -nomake manual-tests -nomake minimal-static-tests -nomake doc-snippets  -no-emojisegmenter -no-appstore-compliant -no-sbom -no-sbom-json -no-sbom-verify -no-system-proxies -no-mimetype-database -no-icu -no-gif -no-dbus ${ssl} -no-libb2 -system-harfbuzz -system-freetype -system-libpng -system-libjpeg -system-webp -system-zlib -system-doubleconversion -system-pcre -system-libmd4c -no-tiff -no-jasper -no-mng -no-zstd ${graphics}`,
-                featureToggles = `-feature-accessibility -feature-animation -feature-calendarwidget -feature-cborstreamreader -feature-cborstreamwriter -feature-datetimeedit -feature-datetimeparser -feature-designer -feature-dom -feature-draganddrop -feature-imageformat_jpeg -feature-imageformat_png -feature-imageformat_xpm -no-feature-linguist -feature-rubberband -feature-style-stylesheet ${winStyles} -feature-texthtmlparser -feature-textmarkdownreader -feature-wizard -no-feature-androiddeployqt -no-feature-appstore-compliant -no-feature-assistant -no-feature-brotli -no-feature-distancefieldgenerator -no-feature-dnslookup -no-feature-dtls -no-feature-effects -no-feature-emojisegmenter -no-feature-fullqthelp -no-feature-gestures -no-feature-gssapi -no-feature-hijricalendar -no-feature-imageformat_bmp -no-feature-imageformat_ppm -no-feature-imageformat_xbm -no-feature-islamiccivilcalendar -no-feature-jalalicalendar -no-feature-kmap2qmap -no-feature-macdeployqt -no-feature-harmonydeployqt -no-feature-movie -no-feature-ocsp -no-feature-openssl-hash -no-feature-pdf -no-feature-pixeltool -no-feature-printsupport -no-feature-qdbus -no-feature-qdoc -no-feature-qdoc_coverage -no-feature-qmake -no-feature-qtattributionsscanner -no-feature-qtdiag -no-feature-qtplugininfo -no-feature-sessionmanager -no-feature-socks5 -no-feature-splashscreen -no-feature-sql -no-feature-sspi -no-feature-tabletevent -feature-testlib -no-feature-textmarkdownwriter -no-feature-textodfwriter -no-feature-timezone -no-feature-timezone_locale -no-feature-timezone_tzdb -no-feature-topleveldomain -no-feature-tuiotouch -no-feature-udpsocket -no-feature-wasm-exceptions -no-feature-wasm-jspi -no-feature-wasm-simd128 -no-feature-wasmdeployqt -no-feature-windeployqt -no-feature-vulkan`;
+                featureToggles = `-feature-accessibility -feature-animation -feature-calendarwidget -feature-cborstreamreader -feature-cborstreamwriter -feature-datetimeedit -feature-datetimeparser -feature-designer -feature-dom -feature-draganddrop -feature-imageformat_bmp -feature-imageformat_jpeg -feature-imageformat_png -feature-imageformat_xpm -no-feature-linguist -feature-rubberband -feature-style-stylesheet ${winStyles} -feature-texthtmlparser -feature-textmarkdownreader -feature-wizard -no-feature-androiddeployqt -no-feature-appstore-compliant -no-feature-assistant -no-feature-brotli -no-feature-distancefieldgenerator -no-feature-dnslookup -no-feature-dtls -no-feature-effects -no-feature-emojisegmenter -no-feature-fullqthelp -no-feature-gestures -no-feature-gssapi -no-feature-hijricalendar -no-feature-imageformat_ppm -no-feature-imageformat_xbm -no-feature-islamiccivilcalendar -no-feature-jalalicalendar -no-feature-kmap2qmap -no-feature-macdeployqt -no-feature-harmonydeployqt -no-feature-movie -no-feature-ocsp -no-feature-openssl-hash -no-feature-pdf -no-feature-pixeltool -no-feature-printsupport -no-feature-qdbus -no-feature-qdoc -no-feature-qdoc_coverage -no-feature-qmake -no-feature-qtattributionsscanner -no-feature-qtdiag -no-feature-qtplugininfo -no-feature-sessionmanager -no-feature-socks5 -no-feature-splashscreen -no-feature-sql -no-feature-sspi -no-feature-tabletevent -feature-testlib -no-feature-textmarkdownwriter -no-feature-textodfwriter -no-feature-timezone -no-feature-timezone_locale -no-feature-timezone_tzdb -no-feature-topleveldomain -no-feature-tuiotouch -no-feature-udpsocket -no-feature-wasm-exceptions -no-feature-wasm-jspi -no-feature-wasm-simd128 -no-feature-wasmdeployqt -no-feature-windeployqt -no-feature-vulkan`;
 
             await $`git submodule update --init --depth 1 ${submodules}`.cwd(path);
             await $`git submodule update --init --recursive --depth 1`.cwd(`${path}/qttools`);

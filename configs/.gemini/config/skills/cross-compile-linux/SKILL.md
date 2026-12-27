@@ -32,7 +32,7 @@ cmake -G Ninja -S /mnt/f/Repos/<repo> -B ~/.cache/<name>-linux \
   -DCMAKE_C_FLAGS="-O2 -g -march=native -mtune=native -pipe"
 ```
 
-- Build dirs go in the WSL home (`~/.cache/<name>-linux`).
+- Build dirs go in the WSL home (`~/.cache/<name>-linux`). `<name>` is always the repo directory name, so every session reuses the same directory: if it exists, build in it incrementally instead of creating another.
 - `CMAKE_BUILD_TYPE` is left empty so the flags above are the only optimization/debug settings. A `Debug` type would add `-O0` after them.
 
 ## Build
@@ -70,7 +70,7 @@ Every WSL session inherits `DISPLAY=:0` and `WAYLAND_DISPLAY=wayland-0`. A test 
 
 ## Coverage (only when the user asks)
 
-Add `-fprofile-instr-generate -fcoverage-mapping` to the compile flags and `-fprofile-instr-generate` to the link flags. Set `LLVM_PROFILE_FILE=<dir>/%p.profraw` (per-process `%p`). Merge with `llvm-profdata merge`, report with `llvm-cov report` / `show`, using the same binaries that were built. Expect "mismatched data" warnings for some inline functions: their counts may be low. A crashed process writes no profile.
+Use a separate fixed directory, `~/.cache/<name>-linux-coverage`, so switching flags doesn't rebuild the main one. Add `-fprofile-instr-generate -fcoverage-mapping` to the compile flags and `-fprofile-instr-generate` to the link flags. Set `LLVM_PROFILE_FILE=<dir>/%p.profraw` (per-process `%p`). Merge with `llvm-profdata merge`, report with `llvm-cov report` / `show`, using the same binaries that were built. Expect "mismatched data" warnings for some inline functions: their counts may be low. A crashed process writes no profile.
 
 ## Gotchas
 
