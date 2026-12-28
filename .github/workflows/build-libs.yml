@@ -477,7 +477,7 @@ jobs:
             - name: Build
               shell: pwsh
               run: |
-                  $buildArgs = @('--repos', 'C:/repos', '--pgo', 'libs', '--exclude', 'llvm-project,llvm-runtimes,gmp,libyaml,libffi,openssl,ruby-1.8.1,ruby-1.8.7,ruby-1.9.2,ruby-1.9.3,ruby-2.7.8,ruby-3.3.14,ruby-3.4.13,ruby-4.0.10')
+                  $buildArgs = @('--repos', 'C:/repos', '--pgo', 'libs', '--exclude', 'llvm-project,llvm-runtimes,gmp,libyaml,libffi,openssl,ruby-1.8.1,ruby-1.8.7,ruby-1.9.2,ruby-1.9.3,ruby-2.7.8,ruby-3.3.14,ruby-3.4.13,ruby-4.0.10,ruby-4.1.0')
                   if ($env:INPUT_ONLY) { $buildArgs += @('--only', $env:INPUT_ONLY) }
                   node dev/build-libs/index.ts @buildArgs
 
@@ -613,6 +613,7 @@ jobs:
                     - ruby-3.3.14
                     - ruby-3.4.13
                     - ruby-4.0.10
+                    - ruby-4.1.0
         steps:
             - uses: actions/checkout@v7
 
